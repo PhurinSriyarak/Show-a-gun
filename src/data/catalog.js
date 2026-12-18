@@ -1,0 +1,178 @@
+// Every part you can pick lives here.
+//
+// n      number used inside build codes. Never reuse or change it once published.
+// build  shape from src/three/shapes.js
+// model  OR a .glb in /public, with `fit` telling where it sits
+//        (position in mm, rotation in degrees, scale). See README.
+import * as S from '../three/shapes';
+
+export const COLORS = [
+  { id: 'black', hex: '#2b2f32', th: 'ดำ', en: 'Black' },
+  { id: 'gray', hex: '#6a6f73', th: 'เทา', en: 'Gray' },
+  { id: 'fde', hex: '#a58660', th: 'ทราย FDE', en: 'FDE' },
+  { id: 'od', hex: '#555e43', th: 'เขียว OD', en: 'OD green' },
+  { id: 'blue', hex: '#2c62c9', th: 'น้ำเงินซ้อม', en: 'Training blue' },
+  { id: 'white', hex: '#d8d9d6', th: 'ขาว', en: 'White' },
+];
+
+const none = { n: 0, id: 'none', th: 'ไม่ใส่', en: 'None' };
+const p = (n, id, th, en, build, more) => ({ n, id, th, en, build, ...more });
+
+export const CATEGORIES = [
+  {
+    id: 'upper', th: 'โครงบน', en: 'Upper', finish: 'alu', explode: [40, 52],
+    parts: [
+      p(1, 'flat', 'โครงบนแฟลตท็อป', 'Flat-top upper', S.uppers.flat),
+      p(2, 'slick', 'โครงบนเรียบ', 'Slick-side upper', S.uppers.slick),
+      p(3, 'ribbed', 'โครงบนเซาะร่อง', 'Ribbed upper', S.uppers.ribbed),
+    ],
+  },
+  {
+    id: 'lower', th: 'โครงล่าง', en: 'Lower', finish: 'alu', explode: [40, -42],
+    parts: [
+      p(1, 'forged', 'โครงล่างมาตรฐาน', 'Forged lower', S.lowers.forged),
+      p(2, 'billet', 'โครงล่างเซาะร่อง', 'Billet lower', S.lowers.billet),
+      p(3, 'skeleton', 'โครงล่างเจาะเบา', 'Skeleton lower', S.lowers.skeleton),
+    ],
+  },
+  {
+    id: 'handguard', th: 'ประกับหน้า', en: 'Handguard', finish: 'alu', explode: [-70, 70],
+    parts: [
+      p(1, 'slot10', 'ประกับเจาะช่อง 10"', 'Slotted rail 10"', S.handguards.slot10, { len: 250, side: 22, bottom: -22 }),
+      p(2, 'slot13', 'ประกับเจาะช่อง 13"', 'Slotted rail 13"', S.handguards.slot13, { len: 330, side: 22, bottom: -22 }),
+      p(3, 'blade12', 'ประกับช่องเฉียง 12"', 'Angled-cut rail 12"', S.handguards.blade12, { len: 300, side: 22, bottom: -22 }),
+      p(4, 'quad9', 'ประกับราง 4 ด้าน 9"', 'Quad rail 9"', S.handguards.quad9, { len: 230, side: 27, bottom: -27 }),
+      p(5, 'classic', 'ประกับกลมคลาสสิก', 'Classic round', S.handguards.classic, { len: 196, side: 25, bottom: -25, finish: 'poly' }),
+    ],
+  },
+  {
+    id: 'barrel', th: 'ลำกล้อง', en: 'Barrel', finish: 'steel', explode: [-120, 0],
+    parts: [
+      p(1, 'b10', 'ลำกล้อง 10.5"', '10.5" barrel', S.barrels.b10, { len: 267 }),
+      p(2, 'b12', 'ลำกล้อง 12.5"', '12.5" barrel', S.barrels.b12, { len: 318 }),
+      p(3, 'b14', 'ลำกล้อง 14.5"', '14.5" barrel', S.barrels.b14, { len: 368 }),
+      p(4, 'b16', 'ลำกล้องเซาะร่อง 16"', '16" fluted barrel', S.barrels.b16, { len: 406 }),
+    ],
+  },
+  {
+    id: 'trigger', th: 'ไกปืน', en: 'Trigger', finish: 'steel', explode: [30, -110],
+    parts: [
+      p(1, 'curved', 'ไกโค้ง', 'Curved trigger', S.triggers.curved),
+      p(2, 'straight', 'ไกตรง', 'Flat trigger', S.triggers.straight),
+      p(3, 'skeleton', 'ไกเจาะเบา', 'Skeleton trigger', S.triggers.skeleton),
+    ],
+  },
+  {
+    id: 'stock', th: 'พานท้าย', en: 'Stock', finish: 'poly', explode: [140, -4],
+    parts: [
+      p(1, 'carbine', 'พานท้ายปรับระดับ', 'Adjustable carbine stock', S.stocks.carbine),
+      p(2, 'frame', 'พานท้ายโครงโปร่ง', 'Open-frame stock', S.stocks.frame),
+      p(3, 'fixed', 'พานท้ายตายตัว', 'Fixed rifle stock', S.stocks.fixed),
+      p(4, 'pdw', 'พานท้าย PDW สั้น', 'Compact PDW stock', S.stocks.pdw),
+    ],
+  },
+  {
+    id: 'grip', th: 'กริปมือ', en: 'Grip', finish: 'poly', explode: [100, -90],
+    parts: [
+      p(1, 'ergo', 'กริปเออร์โก', 'Ergo grip', S.grips.ergo),
+      p(2, 'standard', 'กริปมาตรฐาน', 'Standard grip', S.grips.standard),
+      p(3, 'skeleton', 'กริปโครงเปลือย', 'Skeleton grip', S.grips.skeleton),
+      p(4, 'gwh15', 'กริป GWH-15', 'GWH-15 grip', null, {
+        model: 'models/parts/grip/GWH-15_Rifle_Grip.glb',
+        fit: { position: [205, -147, 15.4], rotation: [90, 0, 180], scale: 1 },
+      }),
+    ],
+  },
+  {
+    id: 'foregrip', th: 'กริปหน้า', en: 'Foregrip', finish: 'poly', explode: [-50, -70], mount: 'bottom', at: (c) => -c.len * 0.42,
+    parts: [
+      none,
+      p(1, 'angled', 'กริปหน้าทรงเฉียง', 'Angled foregrip', S.foregrips.angled),
+      p(2, 'vertical', 'กริปหน้าแนวตั้ง', 'Vertical foregrip', S.foregrips.vertical),
+      p(3, 'stubby', 'กริปหน้าสั้น', 'Stubby foregrip', S.foregrips.stubby),
+    ],
+  },
+  {
+    id: 'optic', th: 'ศูนย์เล็ง', en: 'Optic', finish: 'alu', explode: [40, 120], mount: 'top', at: (c, part) => part.at ?? 95,
+    parts: [
+      none,
+      p(1, 'dot', 'เรดดอททรงหลอด', 'Tube red dot', S.optics.dot),
+      p(2, 'reflex', 'เรดดอทจอเปิด', 'Open reflex sight', S.optics.reflex),
+      p(3, 'holo', 'โฮโลกราฟิก', 'Holographic sight', S.optics.holo),
+      p(4, 'holomag', 'โฮโลกราฟิก + แว่นขยาย', 'Holographic + magnifier', S.optics.holomag, { at: 82 }),
+      p(5, 'prism', 'สโคปปริซึม', 'Prism scope', S.optics.prism),
+      p(6, 'scope', 'สโคปซูม', 'Variable scope', S.optics.scope, { at: 84 }),
+    ],
+  },
+  {
+    id: 'light', th: 'ไฟฉาย', en: 'Light', finish: 'alu', explode: [-160, 128], mount: 'side', sides: ['left', 'right'], at: (c) => -c.len + 52,
+    parts: [
+      none,
+      p(1, 'tube', 'ไฟฉายทรงยาว', 'Tube light', S.lights.tube),
+      p(2, 'compact', 'ไฟฉายสั้น', 'Compact light', S.lights.compact),
+    ],
+  },
+  {
+    id: 'laser', th: 'เลเซอร์', en: 'Laser', finish: 'poly', explode: [-80, 132], mount: 'side', sides: ['top', 'left', 'right'], at: (c) => -c.len + 98,
+    parts: [
+      none,
+      p(1, 'box', 'กล่องเลเซอร์', 'Laser box', S.lasers.box),
+      p(2, 'slim', 'เลเซอร์บาง', 'Slim laser', S.lasers.slim),
+    ],
+  },
+  {
+    id: 'magazine', th: 'แม็กกาซีน', en: 'Magazine', finish: 'poly', explode: [-10, -120],
+    parts: [
+      p(1, 'poly30', 'แม็กโพลิเมอร์ยาว', 'Long polymer magazine', S.magazines.poly30),
+      p(2, 'poly20', 'แม็กโพลิเมอร์สั้น', 'Short polymer magazine', S.magazines.poly20),
+      p(3, 'steel30', 'แม็กเหล็ก', 'Metal magazine', S.magazines.steel30, { finish: 'alu' }),
+      p(4, 'drum', 'แม็กดรัม', 'Drum magazine', S.magazines.drum),
+    ],
+  },
+  {
+    id: 'muzzle', th: 'ปลายกระบอก', en: 'Muzzle', finish: 'steel', explode: [-190, -36],
+    parts: [
+      p(1, 'birdcage', 'ปลอกลดแสง', 'Birdcage', S.muzzles.birdcage),
+      p(2, 'brake', 'คอมป์สามช่อง', 'Three-port brake', S.muzzles.brake),
+      p(3, 'can', 'ท่อเก็บเสียงยาว', 'Long suppressor', S.muzzles.can),
+      p(4, 'short', 'ท่อเก็บเสียงแปดเหลี่ยม', 'Octagonal suppressor', S.muzzles.short),
+      p(5, 'tip', 'ปลายส้มแอร์ซอฟต์', 'Airsoft orange tip', S.muzzles.tip, { fixedColor: true }),
+    ],
+  },
+  {
+    id: 'sights', th: 'ศูนย์เหล็ก', en: 'Iron sights', finish: 'poly', explode: [40, 235], mount: 'pair',
+    parts: [
+      none,
+      p(1, 'folded', 'ศูนย์พับ (พับเก็บ)', 'Flip-up sights, folded', S.sights.folded),
+      p(2, 'raised', 'ศูนย์พับ (ตั้งขึ้น)', 'Flip-up sights, raised', S.sights.raised),
+    ],
+  },
+  {
+    id: 'bipod', th: 'ขาทราย', en: 'Bipod', finish: 'alu', explode: [-165, -70], mount: 'bottom', at: (c) => -c.len + 26,
+    parts: [
+      none,
+      p(1, 'folded', 'ขาทราย (พับ)', 'Bipod, folded', S.bipods.folded),
+      p(2, 'open', 'ขาทราย (กาง)', 'Bipod, open', S.bipods.open),
+    ],
+  },
+  {
+    id: 'handstop', th: 'แฮนด์สต็อป', en: 'Hand stop', finish: 'poly', explode: [-130, -135], mount: 'bottom', at: (c) => -c.len * 0.74,
+    parts: [
+      none,
+      p(1, 'stop', 'แฮนด์สต็อป', 'Hand stop', S.handstops.stop),
+      p(2, 'hook', 'แฮนด์สต็อปทรงตะขอ', 'Hooked hand stop', S.handstops.hook),
+    ],
+  },
+];
+
+export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+export const findPart = (cat, id) => CATEGORY[cat].parts.find((x) => x.id === id);
+
+const pick = (id, color = 'black') => ({ id, color });
+
+export const DEFAULT_BUILD = {
+  upper: pick('flat'), lower: pick('forged'), handguard: pick('slot10'), barrel: pick('b10'),
+  trigger: pick('curved'), stock: pick('frame', 'od'), grip: pick('ergo', 'od'), foregrip: pick('angled', 'od'),
+  optic: pick('holomag'), light: pick('none'), laser: pick('none'), magazine: pick('poly30', 'od'),
+  muzzle: pick('can'), sights: pick('none'), bipod: pick('none'), handstop: pick('none'),
+};

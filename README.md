@@ -1,45 +1,55 @@
-# AR-15 Builder Web Application
+# Show-a-gun
 
-This is a premium 3D configurator for AR-15 Airsoft builds, created with React and Three.js.
+เว็บแต่งปืนแอร์ซอฟต์แบบ 3D เลือกชิ้นส่วน เปลี่ยนสี ดูแบบแยกชิ้น ถ่ายรูป แล้วแชร์เป็นลิงก์หรือรหัสได้
+(3D airsoft configurator. React, Three.js and Vite. Thai and English UI.)
 
-## Features
-- **3D Viewer**: Interactive 3D scene with orbit controls.
-- **Part Swapping**: Real-time part replacement with slot-based logic.
-- **Camera Presets**: Multiple cinematic camera angles with smooth transitions.
-- **Color Selector**: Change the base color of the receiver.
-- **Screenshot System**: Capture high-quality images of your build.
+## เริ่มใช้งาน
 
-## Technology Stack
-- **Framework**: React (Vite)
-- **3D Engine**: @react-three/fiber, @react-three/drei (Three.js)
-- **Animation**: GSAP
-- **Styling**: Vanilla CSS (Premium Dark Theme)
-
-## Getting Started
-
-### 1. Installation
 ```bash
 npm install
+npm run dev       # เปิดดูระหว่างพัฒนา
+npm run build     # ไฟล์พร้อมขึ้นเว็บอยู่ใน dist/
 ```
 
-### 2. Run Development Server
-```bash
-npm run dev
-```
+`dist/` เป็นเว็บแบบ static วางบน GitHub Pages, Netlify, Vercel หรือโฮสต์ไหนก็ได้
 
-### 3. Adding Your 3D Models (.glb)
-Place your `.glb` models in the `public/models/` folder according to the structure:
-- `public/models/base/ar15_base.glb`
-- `public/models/parts/barrel/*.glb`
-- `public/models/parts/handguard/*.glb`
-- etc.
+## ทำอะไรได้บ้าง
 
-Update `src/data/parts.json` to point to your new model paths.
+- ชิ้นส่วน 16 หมวด เปลี่ยนสีทีละชิ้นหรือทั้งกระบอก
+- คลิกชิ้นส่วนบนโมเดลเพื่อเปลี่ยน และลากศูนย์เล็ง ไฟฉาย เลเซอร์ ฯลฯ ไปตามราง
+- มุมมองแยกชิ้น พร้อมรายการชิ้นส่วน
+- ถ่ายรูปสตูดิโอ 6 มุม (1600 หรือ 2560 px พื้นหลังโปร่งใสได้)
+- แชร์เป็นลิงก์หรือรหัส และบันทึกชุดไว้ในเบราว์เซอร์
+- ย้อนกลับ/ทำซ้ำ, สุ่มชุด, ค้นหา (Ctrl K), ธีมมืด, ใช้บนมือถือได้
 
-### 4. Customizing the UI
-The UI is styled in `src/App.css`. You can customize the colors, backdrop-blur, and typography there.
+## ไฟล์สำคัญ
 
-## Implementation Details
-- **Part Management**: Handled via React state in `App.jsx`.
-- **Camera Controls**: Managed by the `CameraController` component in `Viewer.jsx` using GSAP for smooth interpolation.
-- **3D Rendering**: Uses `Stage` and `Environment` from `@react-three/drei` for photo-realistic lighting without complex setup.
+| ไฟล์ | หน้าที่ |
+| --- | --- |
+| `src/data/catalog.js` | รายการชิ้นส่วน สี และชุดเริ่มต้น **แก้ที่นี่ก่อน** |
+| `src/three/shapes.js` | รูปทรงชิ้นส่วนที่ปั้นด้วยโค้ด (หน่วย mm) |
+| `src/three/assemble.js` | ประกอบชิ้นส่วนเป็นกระบอก และโหลดไฟล์ `.glb` |
+| `src/three/studio.js` | แสง ภาพตัวอย่าง และการถ่ายรูป |
+| `src/lib/build.js` | รหัสชุดแต่ง การสุ่ม และกฎความเข้ากัน |
+| `src/lib/i18n.js` | ข้อความไทย/อังกฤษ |
+
+## เพิ่มโมเดล .glb ของคุณเอง
+
+1. วางไฟล์ใน `public/models/parts/<หมวด>/`
+   ถ้าเป็น `.fbx`, `.obj` หรือ `.stl` ให้แปลงเป็น `.glb` ด้วย Blender ก่อน
+2. เพิ่มรายการในหมวดนั้นของ `src/data/catalog.js`
+
+   ```js
+   p(5, 'my-grip', 'กริปของฉัน', 'My grip', null, {
+     model: 'models/parts/grip/my-grip.glb',
+     fit: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 },
+   }),
+   ```
+
+   เลขตัวแรกใช้ในรหัสชุดแต่ง ห้ามซ้ำในหมวดเดียวกัน ห้ามแก้ภายหลัง และใช้ได้ 1–35
+3. รัน `npm run dev` แล้วเลือกชิ้นนั้น จะมีแผง **DEV** ให้ปรับตำแหน่ง หมุน และขนาด
+   ปรับจนพอดีแล้วคัดลอกค่า `fit` ไปวางใน `catalog.js` (แผงนี้ไม่ขึ้นในเว็บจริง)
+
+แกนของโมเดล: ปลายกระบอกชี้ไปทาง −X, ด้านบนคือ +Y, ด้านซ้ายของผู้ยิงคือ +Z และจุด 0 อยู่ที่แกนลำกล้องตรงหน้าโครงบน
+
+โมเดลทั้งหมดเป็นรูปทรงภายนอกสำหรับแสดงผลเท่านั้น

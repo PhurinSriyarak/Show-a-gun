@@ -1,0 +1,102 @@
+// A build is { [category]: { id, color, dx?, side? } }.
+import { CATEGORIES, CATEGORY, COLORS, DEFAULT_BUILD, findPart } from '../data/catalog';
+
+const PREFIX = 'SG1';
+export const MAX_SHIFT = 400;
+
+/** Slide limits (mm) for a part that sits on the handguard or top rail. */
+export function slideRange(build, cat) {
+  const def = CATEGORY[cat];
+  if (!def.mount || def.mount === 'pair') return null;
+  const base = baseX(build, cat);
+  const len = findPart('handguard', build.handguard.id).len;
+  return cat === 'optic' ? [Math.round(-len + 70 - base), Math.round(160 - base)] : [Math.round(-len + 20 - base), Math.round(-24 - base)];
+}
+
+export function baseX(build, cat) {
+  const def = CATEGORY[cat];
+  return def.at({ len: findPart('handguard', build.handguard.id).len }, findPart(cat, build[cat].id));
+}
+
+/** Keep a build physically sensible; reports the barrel it had to change. */
+export function settle(build, changed) {
+  const next = { ...build };
+  let note = null;
+  const hg = findPart('handguard', next.handguard.id);
+  const barrel = findPart('barrel', next.barrel.id);
+  if (barrel.len < hg.len + 10) {
+    const fix = changed === 'barrel' ? 'handguard' : 'barrel';
+    const list = CATEGORY[fix].parts;
+    const fit =
+      fix === 'barrel'
+        ? list.find((b) => b.len >= hg.len + 10)
+        : [...list].sort((a, b) => b.len - a.len).find((h) => h.len + 10 <= barrel.len);
+    next[fix] = { ...next[fix], id: fit.id };
+    note = { cat: fix, part: fit };
+  }
+  for (const c of CATEGORIES) {
+    const range = slideRange(next, c.id);
+    const dx = next[c.id].dx;
+    if (dx && range) next[c.id] = { ...next[c.id], dx: Math.min(range[1], Math.max(range[0], dx)) };
+  }
+  return { build: next, note };
+}
+
+const b36 = (n, w) => n.toString(36).toUpperCase().padStart(w, '0');
+
+export function encode(build) {
+  let main = '';
+  let extra = '';
+  CATEGORIES.forEach((c, i) => {
+    const s = build[c.id];
+    main += b36(findPart(c.id, s.id).n, 1) + b36(COLORS.findIndex((x) => x.id === s.color), 1);
+    const side = c.sides ? Math.max(0, c.sides.indexOf(s.side)) : 0;
+    if (s.dx || side) extra += b36(i, 1) + side + b36((s.dx || 0) + MAX_SHIFT, 2);
+  });
+  return [PREFIX, main, extra].filter(Boolean).join('-');
+}
+
+/** Build from a code (or a link holding one); null when it is not valid. */
+export function decode(text) {
+  const m = /SG1-([0-9A-Z]{32})(?:-((?:[0-9A-Z]{4})+))?(?![0-9A-Z])/.exec(String(text).toUpperCase());
+  if (!m) return null;
+  const build = {};
+  for (const [i, c] of CATEGORIES.entries()) {
+    const part = c.parts.find((x) => x.n === parseInt(m[1][i * 2], 36));
+    const color = COLORS[parseInt(m[1][i * 2 + 1], 36)];
+    if (!part || !color) return null;
+    build[c.id] = { id: part.id, color: color.id };
+  }
+  for (const chunk of m[2]?.match(/.{4}/g) || []) {
+    const c = CATEGORIES[parseInt(chunk[0], 36)];
+    if (!c) return null;
+    const dx = parseInt(chunk.slice(2), 36) - MAX_SHIFT;
+    if (dx && c.mount) build[c.id].dx = dx;
+    if (c.sides?.[+chunk[1]]) build[c.id].side = c.sides[+chunk[1]];
+  }
+  return settle(build).build;
+}
+
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+
+export function randomBuild() {
+  const main = any(COLORS).id;
+  const accent = any(COLORS).id;
+  const build = {};
+  for (const c of CATEGORIES) {
+    const bare = c.parts[0].id === 'none' && Math.random() < (c.id === 'optic' ? 0.08 : 0.5);
+    const part = bare ? c.parts[0] : any(c.parts.filter((x) => x.id !== 'none'));
+    build[c.id] = { id: part.id, color: ['stock', 'grip', 'foregrip', 'magazine', 'handstop'].includes(c.id) ? accent : main };
+  }
+  if (['barrel', 'trigger', 'muzzle', 'optic'].some((c) => build[c].color === 'white')) {
+    for (const c of ['barrel', 'trigger', 'muzzle', 'optic']) build[c].color = 'black';
+  }
+  // things that would fight for the same stretch of rail
+  if (build.bipod.id !== 'none') build.handstop.id = 'none';
+  if (build.foregrip.id !== 'none' && findPart('handguard', build.handguard.id).len < 260) build.handstop.id = 'none';
+  if (build.sights.id === 'raised' && build.optic.id !== 'none') build.sights.id = 'folded';
+  return settle(build).build;
+}
+
+export const usedParts = (build) => CATEGORIES.filter((c) => build[c.id].id !== 'none');
+export { DEFAULT_BUILD };

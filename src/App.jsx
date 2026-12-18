@@ -1,110 +1,251 @@
-import React, { useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Camera, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
+  Redo2, RefreshCw, Repeat, RotateCcw, Search, Share2, Sun, Undo2,
+} from 'lucide-react';
 import Viewer from './components/Viewer';
-import Sidebar from './components/Sidebar';
-import './App.css';
+import Exploded from './components/Exploded';
+import { FitPanel, PartPanel, PositionPanel, Rail } from './components/Panels';
+import { PhotoDialog, SavesDialog, SearchDialog, ShareDialog } from './components/Dialogs';
+import { IconButton } from './components/ui';
+import { CATEGORIES, findPart } from './data/catalog';
+import { DEFAULT_BUILD, decode, encode, randomBuild, settle, slideRange } from './lib/build';
+import { translator } from './lib/i18n';
+import { storage, useHistory } from './lib/store';
+import { assemble, MM } from './three/assemble';
+import { Box3 } from 'three';
 
-function App() {
-  const [selectedParts, setSelectedParts] = useState({});
-  const [baseColor, setBaseColor] = useState('#222');
-  const [cameraPreset, setCameraPreset] = useState('overview');
-  const [editMode, setEditMode] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || DEFAULT_BUILD;
+const lengthOf = (build) => {
+  const box = new Box3().setFromObject(assemble(build));
+  return Math.round((box.max.x - box.min.x) / MM);
+};
 
-  const handleSelectPart = (category, part) => {
-    setSelectedParts(prev => ({
-      ...prev,
-      [category]: {
-        ...part,
-        // Preserve existing manual transforms if any when switching parts in the same category
-        // though usually we want to reset or keep depending on user preference. 
-        // For now, let's just set the part.
-      }
-    }));
-    setSelectedCategory(category);
-  };
+export default function App() {
+  const history = useHistory(firstBuild);
+  const { value: build, set, seal, undo, redo } = history;
+  const [lang, setLang] = useState(() => storage.get('lang', 'th'));
+  const [theme, setTheme] = useState(() => storage.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const [cat, setCat] = useState(null);
+  const [exploded, setExploded] = useState(false);
+  const [labels, setLabels] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [positioning, setPositioning] = useState(false);
+  const [moveCat, setMoveCat] = useState(null);
+  const [comparing, setComparing] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [size, setSize] = useState({ width: 1000, height: 600 });
+  const viewer = useRef(null);
+  const stage = useRef(null);
+  const t = translator(lang);
+  const say = useCallback((text) => setToast({ text, at: Date.now() }), []);
 
-  const takeScreenshot = useCallback(() => {
-    const canvas = document.querySelector('canvas');
-    if (!canvas) return;
-
-    const dataURL = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `ar15_build_${Date.now()}.png`;
-    link.href = dataURL;
-    link.click();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    storage.set('lang', lang);
+  }, [lang]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    storage.set('theme', theme);
+  }, [theme]);
+  useEffect(() => {
+    storage.set('current', encode(build));
+  }, [build]);
+  useEffect(() => {
+    const read = () => {
+      const b = decode(location.hash);
+      if (b) set(b);
+    };
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [set]);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const id = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(id);
+  }, [toast]);
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
+    ro.observe(stage.current);
+    return () => ro.disconnect();
   }, []);
 
+  const closeAll = () => {
+    setDialog(null);
+    setExploded(false);
+    setLabels(null);
+  };
+  const openCat = (id) => {
+    closeAll();
+    setPositioning(false);
+    setCat(id);
+  };
+  const change = (id, patch) => {
+    const { build: next, note } = settle({ ...build, [id]: { ...build[id], ...patch } }, id);
+    set(next);
+    if (note) say(`${t('swapped')} ${note.part[lang]}`);
+  };
+  const setPart = (id, partId) => change(id, { id: partId, ...(partId === 'none' ? { dx: undefined, side: undefined } : {}) });
+  const load = (b) => {
+    set(b);
+    closeAll();
+    say(t('loaded'));
+  };
+
+  const movable = CATEGORIES.filter((c) => c.at && build[c.id].id !== 'none').map((c) => c.id);
+  const activeMove = positioning ? (movable.includes(moveCat) ? moveCat : movable[0]) : undefined;
+  const shift = (id, v) => {
+    const [lo, hi] = slideRange(build, id);
+    set({ ...build, [id]: { ...build[id], dx: Math.min(hi, Math.max(lo, v)) } }, `shift/${id}`);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === 'k') {
+        e.preventDefault();
+        setDialog('search');
+        return;
+      }
+      if (dialog || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (mod && k === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && k === 'y') {
+        e.preventDefault();
+        redo();
+      } else if (mod) return;
+      else if (k === 'r') viewer.current?.reset();
+      else if (k === 'escape') {
+        if (exploded) {
+          setExploded(false);
+          setLabels(null);
+        } else if (positioning) setPositioning(false);
+        else setCat(null);
+      } else if (k.startsWith('arrow') && !exploded) {
+        e.preventDefault();
+        viewer.current?.pan(...{ arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialog, exploded, positioning, undo, redo]);
+
+  const actions = [
+    [Dices, 'random', () => { closeAll(); set(randomBuild()); }],
+    [Layers, 'details', () => { const open = !exploded; closeAll(); setCat(null); setPositioning(false); setExploded(open); }, exploded],
+    [Camera, 'photo', () => setDialog('photo')],
+    [Share2, 'share', () => setDialog('share')],
+    [Bookmark, 'saves', () => setDialog('saves')],
+    [RotateCcw, 'restart', () => { closeAll(); set(DEFAULT_BUILD); }],
+  ];
+  const common = { t, lang, build, say, onClose: () => setDialog(null) };
+  const hold = {
+    onPointerDown: () => setComparing(true),
+    onPointerUp: () => setComparing(false),
+    onPointerLeave: () => setComparing(false),
+    onPointerCancel: () => setComparing(false),
+    onKeyDown: (e) => (e.key === ' ' || e.key === 'Enter') && setComparing(true),
+    onKeyUp: () => setComparing(false),
+    onBlur: () => setComparing(false),
+  };
+
   return (
-    <div className="app-container">
-      <Sidebar
-        onSelectPart={handleSelectPart}
-        selectedParts={selectedParts}
-        onTakeScreenshot={takeScreenshot}
-      />
-
-      <main className="viewer-container">
-        <Viewer
-          selectedParts={selectedParts}
-          baseColor={baseColor}
-          cameraPreset={cameraPreset}
-          editMode={editMode}
-          activeCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
-
-        {/* Floating Controls Overlay */}
-        <div className="overlay-controls">
-          <div className="mode-toggle">
-            <button
-              className={!editMode ? 'active' : ''}
-              onClick={() => setEditMode(false)}
-            >
-              VIEW MODE
-            </button>
-            <button
-              className={editMode ? 'active' : ''}
-              onClick={() => setEditMode(true)}
-            >
-              EDIT MODE
-            </button>
-          </div>
-
-          <div className="camera-presets">
-            <button onClick={() => setCameraPreset('overview')}>OVERVIEW</button>
-            <button onClick={() => setCameraPreset('front')}>FRONT</button>
-            <button onClick={() => setCameraPreset('rear')}>REAR</button>
-            <button onClick={() => setCameraPreset('side')}>SIDE</button>
-          </div>
-
-          <div className="bottom-bar">
-            <div className="color-selector">
-              <button style={{ background: '#222' }} onClick={() => setBaseColor('#222')} title="Black" />
-              <button style={{ background: '#4b4b4b' }} onClick={() => setBaseColor('#4b4b4b')} title="Gray" />
-              <button style={{ background: '#7f7158' }} onClick={() => setBaseColor('#7f7158')} title="FDE" />
-              <button style={{ background: '#4a5340' }} onClick={() => setBaseColor('#4a5340')} title="OD Green" />
-            </div>
-          </div>
+    <div className="app">
+      <header className="top">
+        <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 12h19v-3h3v3h6v5h-9l2 9h-6l-2-7h-4l-1 3H6l1-5H2z" /></svg>Show-a-gun</h1>
+        <button type="button" className="find" onClick={() => setDialog('search')}>
+          <Search size={17} /><span>{t('search')}</span><kbd>Ctrl K</kbd>
+        </button>
+        <div className="prefs">
+          <button type="button" onClick={() => setLang(lang === 'th' ? 'en' : 'th')}><Languages size={17} />{t('language')}</button>
+          <IconButton icon={theme === 'dark' ? Sun : Moon} label={t(theme === 'dark' ? 'light' : 'dark')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         </div>
-
-        {editMode && (
-          <div className="edit-info-panel">
-            <h3>EDIT MODE ACTIVE</h3>
-            <p>Click a part or select from list to move</p>
-            <div className="instructions">
-              <div><kbd>W</kbd> Move</div>
-              <div><kbd>E</kbd> Rotate</div>
-              <div><kbd>R</kbd> Scale</div>
-            </div>
-            {selectedCategory && (
-              <div className="active-part-info">
-                Editing: <strong>{selectedCategory.toUpperCase()}</strong>
-              </div>
-            )}
-          </div>
+      </header>
+      <div className="actions" role="toolbar">
+        {actions.map(([Icon, key, run, on]) => (
+          <button key={key} type="button" aria-pressed={on} onClick={run}><Icon size={17} />{t(key)}</button>
+        ))}
+      </div>
+      <main className={cat ? 'open' : ''}>
+        <Rail t={t} lang={lang} build={build} active={cat} onOpen={openCat} />
+        {cat && (
+          <PartPanel
+            key={cat}
+            t={t}
+            lang={lang}
+            cat={cat}
+            build={build}
+            onPart={setPart}
+            onColor={(id, color) => change(id, { color })}
+            onPaintAll={(color) => set(Object.fromEntries(CATEGORIES.map((c) => [c.id, { ...build[c.id], color }])))}
+            onClose={() => setCat(null)}
+          />
         )}
+        <div className="stage" ref={stage}>
+          <Viewer
+            ref={viewer}
+            build={comparing ? DEFAULT_BUILD : build}
+            exploded={exploded}
+            movable={activeMove}
+            onShift={shift}
+            onShiftEnd={seal}
+            onPick={openCat}
+            onLabels={setLabels}
+            fallback={t('noGl')}
+          />
+          {exploded ? (
+            <Exploded t={t} lang={lang} build={build} labels={labels} size={size} length={lengthOf(build)} onPick={openCat} onClose={closeAll} />
+          ) : (
+            <>
+              <div className="undo">
+                <IconButton icon={Undo2} label={t('undo')} disabled={!history.canUndo} onClick={undo} />
+                <IconButton icon={Redo2} label={t('redo')} disabled={!history.canRedo} onClick={redo} />
+              </div>
+              <div className="pad">
+                <IconButton icon={ArrowUp} label="↑" onClick={() => viewer.current.pan(0, 1)} />
+                <IconButton icon={ArrowLeft} label="←" onClick={() => viewer.current.pan(-1, 0)} />
+                <IconButton icon={ArrowRight} label="→" onClick={() => viewer.current.pan(1, 0)} />
+                <IconButton icon={ArrowDown} label="↓" onClick={() => viewer.current.pan(0, -1)} />
+              </div>
+              <div className="tools">
+                <IconButton icon={Eye} label={t('compare')} aria-pressed={comparing} {...hold} />
+                <IconButton icon={Repeat} label={t('flip')} onClick={() => viewer.current.flip()} />
+                <IconButton icon={RefreshCw} label={t('reset')} onClick={() => viewer.current.reset()} />
+                <IconButton icon={MoveHorizontal} label={t('position')} aria-pressed={positioning} onClick={() => { setMoveCat(cat || moveCat); setPositioning(!positioning); }} />
+                <IconButton
+                  icon={Maximize}
+                  label={t('full')}
+                  onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current.requestFullscreen?.())?.catch(() => {})}
+                />
+              </div>
+              {!positioning && <p className="hint">{comparing ? t('comparing') : t('hint')}</p>}
+              {positioning && (
+                <PositionPanel
+                  t={t}
+                  lang={lang}
+                  build={build}
+                  cat={activeMove}
+                  movable={movable}
+                  onCat={setMoveCat}
+                  onShift={shift}
+                  onShiftEnd={seal}
+                  onSide={(id, side) => change(id, { side })}
+                  onClose={() => setPositioning(false)}
+                />
+              )}
+            </>
+          )}
+          {import.meta.env.DEV && <FitPanel key={findPart('grip', build.grip.id).id} build={build} />}
+        </div>
       </main>
+      {dialog === 'search' && <SearchDialog {...common} onBuild={load} onPart={(c, id) => { setPart(c, id); openCat(c); }} />}
+      {dialog === 'share' && <ShareDialog {...common} />}
+      {dialog === 'saves' && <SavesDialog {...common} onBuild={load} />}
+      {dialog === 'photo' && <PhotoDialog {...common} />}
+      <p className="toast" role="status" data-on={!!toast}>{toast?.text}</p>
     </div>
   );
 }
-
-export default App;
