@@ -14,7 +14,7 @@ Nginx ตัวหลักรับคนจากข้างนอก แล�
 
 ```bash
 sudo apt update && sudo apt install -y git nginx
-git clone -b loadout-builder https://github.com/PhurinSriyarak/Show-a-gun.git
+git clone https://github.com/PhurinSriyarak/Show-a-gun.git
 cd Show-a-gun
 ```
 
