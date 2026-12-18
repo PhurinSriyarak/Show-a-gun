@@ -110,10 +110,10 @@ export function thumbnail(cat, id, color) {
   const key = `${cat}/${id}/${color}`;
   if (thumbs.has(key)) return thumbs.get(key);
   const def = CATEGORIES.find((c) => c.id === cat);
-  const object = makePart(def, findPart(cat, id), color, { front: -32, rear: 32 });
+  const object = makePart(def, findPart(cat, id), color, { front: -46, rear: 46, hg: findPart('handguard', 'slot10') });
   if (!object.children.length) return null;
   object.scale.setScalar(MM);
-  const url = shoot(object, [-0.35, 0.22, 1], 320, 220);
+  const url = shoot(object, [-0.35, 0.22, 1], 400, 275);
   thumbs.set(key, url);
   return url;
 }

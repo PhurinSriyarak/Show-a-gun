@@ -8,13 +8,59 @@ import { baseX } from '../lib/build';
 
 export const MM = 0.01;
 
+// grain = [bump size in mm, bump height]
 const FINISH = {
-  alu: { metalness: 0.45, roughness: 0.46 },
-  poly: { metalness: 0, roughness: 0.66 },
+  alu: { metalness: 0.45, roughness: 0.47, grain: [0.5, 0.035] },
+  poly: { metalness: 0, roughness: 0.64, grain: [0.7, 0.035] },
   steel: { metalness: 0.65, roughness: 0.38 },
+  stipple: { metalness: 0, roughness: 0.82, grain: [1.15, 0.5] },
 };
 
-const std = (color, more) => new THREE.MeshStandardMaterial({ color, ...more });
+/** Moulded or blasted surface: bumps follow the model in mm and fade out when too small to see. */
+function addGrain(material, [size, height]) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMm = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vMm;
+        float gHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float gNoise(vec3 p) {
+          vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(gHash(i), gHash(i + vec3(1,0,0)), f.x), mix(gHash(i + vec3(0,1,0)), gHash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(gHash(i + vec3(0,0,1)), gHash(i + vec3(1,0,1)), f.x), mix(gHash(i + vec3(0,1,1)), gHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          vec3 q = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * vMm / ${size.toFixed(3)};
+          float seen = 1.0 - smoothstep(0.35, 1.3, length(fwidth(q)));
+          if (seen > 0.0) {
+            const float e = 0.25;
+            float n0 = gNoise(q);
+            vec3 slope = vec3(gNoise(q + vec3(e,0,0)), gNoise(q + vec3(0,e,0)), gNoise(q + vec3(0,0,e))) - n0;
+            // object-space slope taken to view space through the position derivatives
+            vec3 dx = dFdx(q), dy = dFdy(q);
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+            float hx = dot(slope, dx) / e, hy = dot(slope, dy) / e;
+            vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+            float det = dot(sx, r1);
+            vec3 grad = sign(det) * (hx * r1 + hy * r2);
+            normal = normalize(abs(det) * normal - ${(height * MM).toFixed(6)} * seen * grad);
+          }
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => `grain ${size} ${height}`;
+  return material;
+}
+
+const std = (color, more) => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, ...more });
 const FIXED = {
   steel: std('#2a2d30', { metalness: 0.75, roughness: 0.4 }),
   bolt: std('#8d9297', { metalness: 0.9, roughness: 0.32 }),
@@ -23,6 +69,10 @@ const FIXED = {
   orange: std('#ff5a12', { roughness: 0.5 }),
   red: std('#ff2a1e', { emissive: '#ff1a10', emissiveIntensity: 1.6 }),
   lamp: std('#f6f3e4', { metalness: 0.3, roughness: 0.15, emissive: '#fff3c8', emissiveIntensity: 0.25 }),
+  amber: new THREE.MeshPhysicalMaterial({ color: '#a8401f', metalness: 0.7, roughness: 0.06, transparent: true, opacity: 0.6, clearcoat: 1, side: THREE.DoubleSide }),
+  label: std('#e8b51f', { roughness: 0.6 }),
+  white: std('#e9e9e4', { roughness: 0.55 }),
+  smoke: new THREE.MeshPhysicalMaterial({ color: '#8d949a', roughness: 0.12, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
   lens: new THREE.MeshPhysicalMaterial({ color: '#31527e', metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.5, clearcoat: 1, side: THREE.DoubleSide }),
 };
 
@@ -31,7 +81,9 @@ function bodyMaterial(colorId, finish) {
   const key = `${colorId}/${finish}`;
   if (!tinted.has(key)) {
     const hex = COLORS.find((c) => c.id === colorId).hex;
-    tinted.set(key, std(hex, { ...FINISH[finish], side: THREE.DoubleSide }));
+    const { grain, ...look } = FINISH[finish];
+    const material = std(hex, { ...look, side: THREE.DoubleSide });
+    tinted.set(key, grain ? addGrain(material, grain) : material);
   }
   return tinted.get(key);
 }
@@ -90,7 +142,7 @@ export function updateFit(part, fit) {
 
 const geometries = new Map();
 function partGeometry(cat, part, ctx) {
-  const key = cat === 'sights' ? `${cat}/${part.id}/${ctx.front}` : `${cat}/${part.id}`;
+  const key = part.fits ? `${cat}/${part.id}/${part.fits(ctx)}` : `${cat}/${part.id}`;
   if (!geometries.has(key)) {
     const kit = new Kit();
     part.build(kit, ctx);
@@ -99,7 +151,7 @@ function partGeometry(cat, part, ctx) {
   return geometries.get(key);
 }
 
-export function makePart(def, part, color, ctx = { front: -235, rear: 186 }) {
+export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: CATEGORIES.find((c) => c.id === 'handguard').parts[0] }) {
   const group = new THREE.Group();
   const body = bodyMaterial(color, part.finish || def.finish);
   if (part.model) {
@@ -117,12 +169,12 @@ export function makePart(def, part, color, ctx = { front: -235, rear: 186 }) {
     }
   } else {
     for (const { slot, geometry } of partGeometry(def.id, part, ctx)) {
-      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : FIXED[slot]));
+      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : slot === 'stipple' ? bodyMaterial(color, 'stipple') : FIXED[slot]));
     }
   }
   group.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = o.material !== FIXED.lens;
+      o.castShadow = !o.material.transparent;
       o.receiveShadow = true;
     }
   });
@@ -136,7 +188,7 @@ export function assemble(build) {
   root.scale.setScalar(MM);
   const hg = findPart('handguard', build.handguard.id);
   const muzzleX = -findPart('barrel', build.barrel.id).len;
-  const ctx = { front: -hg.len + 18, rear: 184 };
+  const ctx = { front: -hg.len + 18, rear: 184, hg };
   for (const def of CATEGORIES) {
     const pick = build[def.id];
     if (pick.id === 'none') continue;

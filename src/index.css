@@ -63,14 +63,14 @@ main { grid-column: 1 / -1; display: grid; grid-template-columns: 104px minmax(0
 main.open { grid-template-columns: 104px 320px minmax(0, 1fr); }
 .rail { overflow-y: auto; padding: 6px; scrollbar-width: thin; }
 .rail button { width: 100%; flex-direction: column; gap: 0; padding: 6px 2px; font-size: 13px; white-space: normal; line-height: 1.25; }
-.thumb { display: block; width: 100%; aspect-ratio: 16 / 11; object-fit: contain; }
+.thumb { display: block; flex: none; width: 100%; aspect-ratio: 16 / 11; object-fit: contain; }
 .rail .thumb { width: 76px; }
 .rail .empty .thumb { opacity: 0.28; filter: grayscale(1); }
 .rail .empty { color: var(--soft); }
 
 .panel { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--surface); min-height: 0; }
 .panel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 16px; }
-.cards { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; padding: 4px 14px 14px; scrollbar-width: thin; }
+.cards { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 10px; align-content: start; padding: 4px 14px 14px; scrollbar-width: thin; }
 .cards .note { grid-column: 1 / -1; }
 .card { position: relative; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 8px; white-space: normal; text-align: left; background: var(--ground); line-height: 1.3; }
 .card[aria-pressed='true'] { border-color: var(--accent); }

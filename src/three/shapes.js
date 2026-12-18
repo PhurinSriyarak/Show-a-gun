@@ -8,88 +8,120 @@ const { PI } = Math;
 /* ---------- receivers ---------- */
 
 function upperCore(k) {
-  k.tube(0, 198, 17.5);
-  k.tube(-5, 3, 20, { slot: 'steel' });
-  k.side([[2, -14], [2, 20, 4], [10, 27], [190, 27], [199, 22, 3], [199, -14]], 25, { bevel: 2 });
-  k.side([[4, -15], [4, -4, 4], [196, -4, 4], [196, -15]], 29, { bevel: 1.6 });
+  k.tube(0, 190, 17);
+  // threaded nose with its notched barrel nut
+  k.tube(-4, 6, 19);
+  k.tube(-9, -3, 20.5, { slot: 'steel' });
+  k.knurl(-9, -4, 20.2, 20, { slot: 'steel', size: 3 });
+  k.side([[4, -14], [4, 18, 5], [12, 27], [190, 27], [199, 21, 3], [199, -14]], 24, { bevel: 2 });
+  // belt line that meets the lower, with front and rear lugs
+  k.side([[3, -15], [3, -6, 4], [196, -6, 4], [196, -15]], 29, { bevel: 1.6 });
+  k.side([[5, -15], [5, 2, 6], [26, 2, 10], [34, -8, 3], [34, -15]], 31, { bevel: 2 });
+  k.side([[166, -15], [170, 10, 8], [197, 10, 4], [197, -15]], 30, { bevel: 2.4 });
   k.rail(2, 200, 33);
-  // charging handle
-  k.box(190, 207, 17, 23, -9, 9, 'steel');
-  k.side([[199, 16, 2], [199, 24, 2], [208, 24, 3], [210, 16, 3]], 52, { slot: 'steel' });
-  k.box(189, 204, 17, 23, 21, 27, 'steel', 1.5);
-  // port side
-  k.box(58, 132, -7, 12, -18.6, -15, 'bolt', 1);
-  k.box(60, 130, 4, 10.5, -19, -17, 'steel', 0.6);
-  k.box(56, 134, -13, -8, -20, -14, 'steel', 1.4);
+  // charging handle: T bar with a latch on the left
+  k.box(186, 208, 16.5, 23, -8, 8, 'steel');
+  k.loft([[204, 20, 90, 3.5, 3.5, 25, 5], [209, 20, 90, 3.5, 3.5, 24, 5]], { slot: 'steel', steps: 2 });
+  k.side([[186, 16, 2], [186, 23.5, 2], [209, 24, 3], [212, 16, 3]], 8, { z: 24, slot: 'steel', bevel: 1.6 });
+  for (let i = 0; i < 5; i++) k.box(191 + i * 3.2, 192.6 + i * 3.2, 17, 23, 27.4, 28.8, 'steel', 0.4);
+  // right side: port, bolt carrier, dust cover on its rod
+  k.box(57, 131, -6.5, 12, -18, -14, 'dark', 1);
+  k.box(60, 128, -4, 10, -18.3, -15, 'bolt', 3);
+  k.box(90, 128, 2, 7, -18.8, -16, 'steel', 1);
+  k.side([[56, -20, 3], [56, -8, 2], [133, -8, 2], [133, -20, 3]], 2.6, { z: -17.6, slot: 'steel', bevel: 0.6 });
+  k.side([[78, -18, 2], [78, -11, 2], [111, -11, 2], [111, -18, 2]], 2.4, { z: -19, slot: 'steel', bevel: 0.6 });
+  k.tube(50, 138, 1.9, { y: -7.6, z: -18.4, slot: 'steel', seg: 14 });
+}
+
+/** Round forward assist housing and the brass deflector hump. */
+function rightControls(k) {
+  k.side([[133, -10, 2], [133, 13, 4], [141, 14, 5], [158, -10, 3]], 11, { z: -18.5, bevel: 3 });
+  k.moved(new THREE.Matrix4().makeRotationY(0.36).setPosition(170, 6, -18.5), (q) => {
+    q.tube(-20, 15, 8);
+    q.tube(13, 18, 5, { slot: 'steel' });
+    q.tube(17, 23, 7.2, { slot: 'steel' });
+    q.knurl(17.5, 22.5, 7, 16, { slot: 'steel', size: 1.3 });
+  });
 }
 
 export const uppers = {
   flat(k) {
     upperCore(k);
-    k.side([[134, -9, 2], [134, 13, 3], [142, 13, 5], [156, -9, 2]], 9, { z: -19, bevel: 2 });
-    k.moved(new THREE.Matrix4().makeRotationY(0.42).setPosition(172, 8, -18), (q) => {
-      q.tube(-16, 14, 7.5);
-      q.tube(12, 20, 6, { slot: 'steel' });
-      q.knurl(13, 19, 5.8, 14, { slot: 'steel', size: 1.2 });
-    });
+    rightControls(k);
   },
   slick(k) {
     upperCore(k);
-    k.side([[18, -2, 3], [26, 12, 3], [120, 12, 3], [128, -2, 3]], 33, { bevel: 2.5 });
+    k.side([[38, -2, 3], [44, 12, 3], [150, 12, 3], [158, -2, 3]], 34.6, { z: 1, bevel: 2 });
   },
   ribbed(k) {
     upperCore(k);
-    for (let i = 0; i < 6; i++) {
-      const x = 22 + i * 13;
-      k.side([[x, -3, 1], [x + 8, 17, 1], [x + 14, 17, 1], [x + 6, -3, 1]], 33, { z: 1.2, bevel: 1.2 });
-    }
-    k.side([[134, -9, 2], [134, 13, 3], [142, 13, 5], [156, -9, 2]], 9, { z: -19, bevel: 2 });
-    k.side([[146, -3, 3], [154, 14, 3], [190, 14, 3], [190, -3, 3]], 32, { bevel: 2 });
+    rightControls(k);
+    // chunky billet panels with angled pockets
+    k.side([[36, -4, 3], [46, 18, 4], [162, 18, 4], [168, -4, 3]], 14, {
+      z: 12, bevel: 1.6,
+      holes: [0, 1, 2, 3].map((i) => [[50 + i * 26, 2, 2], [56 + i * 26, 12, 2], [74 + i * 26, 12, 2], [68 + i * 26, 2, 2]]),
+    });
   },
 };
 
-function lowerCore(k, { wellHoles = [], bodyHoles = [] } = {}) {
-  k.side(
-    [[6, -14.5], [204, -14.5], [204, -21, 5], [184, -42, 10], [165, -47, 4], [74, -47], [6, -47]],
-    23,
-    { bevel: 1.6, holes: bodyHoles },
-  );
-  k.side([[6, -14.5], [77, -14.5], [77, -71, 2], [74, -75, 2], [10, -81, 3], [5, -76, 3]], 30, { bevel: 2, holes: wellHoles });
-  k.side([[4, -71, 2], [76, -65, 2], [76, -73, 2], [8, -82, 3]], 34, { bevel: 2 });
+function lowerCore(k, { wellHoles = [], squareGuard = false } = {}) {
+  k.side([[6, -14.5], [203, -14.5], [203, -21, 5], [186, -41, 12], [167, -47, 4], [74, -47], [6, -47]], 22, { bevel: 2 });
+  // magazine well: slab, rounded front strap and flared mouth
+  k.side([[7, -14.5], [77, -14.5], [77, -70, 2], [74, -74, 2], [12, -79, 3], [6, -74, 4]], 29, { bevel: 3.4, holes: wellHoles });
+  k.side([[4, -69, 3], [77, -63, 3], [78, -72, 3], [9, -81.5, 4]], 33.5, { bevel: 3 });
+  // receiver step above the guard
+  k.side([[74, -15], [74, -40, 4], [172, -40, 8], [196, -24, 8], [200, -15]], 26, { bevel: 2.4 });
   // guard
-  k.side(
-    [[73, -44], [73, -75, 3], [82, -80, 6], [124, -76, 8], [139, -60, 6], [142, -44]],
-    13,
-    { bevel: 1.5, holes: [[[79, -46], [79, -71, 6], [121, -70, 8], [133, -57, 6], [135, -46]]] },
-  );
-  // rear ring and small controls
-  k.tube(184, 205, 19);
-  k.side([[172, -15], [188, 8, 6], [204, 8], [204, -20]], 20);
-  k.pin(15, -21, 3.6, -17, 17);
-  k.pin(187, -24, 3.6, -14, 14);
-  k.pin(100, -31, 2.4, -12.4, 12.4);
-  k.pin(122, -29, 2.4, -12.4, 12.4);
-  k.pin(143, -31, 6, -13.5, 14.5);
-  k.side([[139, -28, 2], [139, -34, 2], [166, -33, 3], [166, -29, 3]], 3.4, { z: 15.2, slot: 'steel', bevel: 0.7 });
-  k.side([[80, -15, 2], [80, -27, 3], [86, -40, 2], [91, -40, 2], [92, -15, 2]], 5, { z: 13.4, slot: 'steel' });
-  k.pin(83, -36, 5, -16.5, -11);
+  const outer = squareGuard
+    ? [[73, -34], [73, -74, 4], [80, -83, 5], [126, -80, 7], [141, -62, 6], [143, -34]]
+    : [[73, -34], [73, -72, 4], [82, -76, 8], [122, -73, 10], [139, -58, 8], [142, -34]];
+  const inner = squareGuard
+    ? [[79, -46], [79, -73, 4], [85, -78, 4], [123, -75, 6], [135, -60, 5], [136, -46]]
+    : [[79, -46], [79, -70, 6], [88, -72, 6], [119, -69, 8], [133, -56, 6], [135, -46]];
+  k.side(outer, 13, { bevel: 1.8, holes: [inner] });
+  k.bolt(79, -64, 6.6, 2);
+  // buffer tower
+  k.tube(183, 204, 18.8);
+  k.side([[168, -15], [184, 7, 8], [203, 12], [203, -20]], 22, { bevel: 2.4 });
+  // pins, selector, bolt catch, magazine button
+  for (const z of [1, -1]) {
+    k.pin(15, -21, 5.6, z * 13, z * 15.2, 'body');
+    k.pin(15, -21, 3.4, z * 14, z * 16.4);
+    k.pin(187, -24, 3.6, z * 11, z * 14.6);
+    k.pin(101, -31, 2.4, z * 12, z * 13.8);
+    k.pin(123, -29, 2.4, z * 12, z * 13.8);
+  }
+  k.pin(146, -31, 7.4, 12, 14.2, 'body');
+  k.pin(146, -31, 5, 13, 17);
+  k.loft([[146, -31, 90, 4, 4, 1.8, 4], [156, -31.5, 90, 3, 3, 1.8, 4], [168, -32, 90, 2.6, 2.6, 2, 4]], { steps: 3, slot: 'steel' }).translate(0, 0, 17);
+  k.side([[81, -15, 2], [80, -27, 4], [84, -38, 3], [89, -38, 3], [90.5, -27, 4], [90, -15, 2]], 3.6, { z: 14.6, slot: 'steel', bevel: 1.2 });
+  for (let i = 0; i < 4; i++) k.box(82, 89.4, -19 - i * 2.6, -17.8 - i * 2.6, 16, 17.6, 'steel', 0.4);
+  k.side([[74, -27, 3], [74, -46, 4], [92, -46, 4], [94, -27, 3]], 6, { z: -13.4, bevel: 1.6 });
+  k.box(79, 88, -41, -32, -18.6, -14, 'steel', 1.5);
+  for (let i = 0; i < 3; i++) k.box(79.6, 87.4, -39.8 + i * 2.7, -38.6 + i * 2.7, -19.4, -18, 'steel', 0.4);
 }
 
 export const lowers = {
   forged(k) {
     lowerCore(k);
-    k.side([[14, -30, 3], [14, -62, 3], [68, -58, 3], [68, -30, 3]], 32, { bevel: 2 });
+    k.side([[14, -28, 4], [14, -62, 4], [69, -58, 4], [69, -28, 4]], 31.4, { bevel: 2 });
   },
   billet(k) {
-    lowerCore(k);
-    for (let i = 0; i < 4; i++) {
-      const x = 14 + i * 14;
-      k.side([[x, -62, 1], [x + 12, -22, 1], [x + 18, -22, 1], [x + 6, -62, 1]], 33, { bevel: 1.4 });
-    }
-    k.side([[98, -36, 2], [104, -20, 2], [176, -20, 2], [168, -36, 2]], 25.4, { bevel: 1.4 });
+    lowerCore(k, { squareGuard: true });
+    // raised web between triangular pockets, as on machined bodies
+    k.side([[10, -24, 3], [10, -67, 3], [73, -61, 3], [73, -24, 3]], 33.4, {
+      bevel: 1.8,
+      holes: [
+        [[17, -30, 3], [17, -54, 3], [36, -30, 3]],
+        [[44, -30, 3], [67, -30, 3], [67, -53, 3]],
+        [[23, -60, 3], [60, -56.5, 3], [40, -36, 3]],
+      ],
+    });
+    k.side([[98, -20, 2], [104, -36, 3], [136, -36, 3], [136, -20, 2]], 28.4, { bevel: 1.6, holes: [[[106, -24, 2], [110, -33, 2], [131, -33, 2], [131, -24, 2]]] });
   },
   skeleton(k) {
     lowerCore(k, {
+      squareGuard: true,
       wellHoles: [
         [[15, -27, 3], [15, -44, 3], [34, -27, 3]],
         [[42, -27, 3], [66, -27, 3], [66, -56, 3]],
@@ -116,59 +148,121 @@ export const triggers = {
 
 /* ---------- front end ---------- */
 
-/** Flat panel with slots, then rolled around the bore. */
-function slotPanel(k, x0, x1, apothem, width, angle, slots, thickness = 2.6) {
-  const g = k.side([[x0, -width / 2], [x1, -width / 2], [x1, width / 2], [x0, width / 2]], thickness, {
-    bevel: 0.5,
-    z: apothem - thickness / 2,
-    holes: slots,
+/**
+ * One flat of a many-sided tube. `rake` slants the front so the top reaches
+ * further forward than the bottom, like most free-float rails.
+ */
+function facet(k, x0, x1, { apothem, sides = 8, index, holes = [], thickness = 2.6, rake = 0, slot }) {
+  const angle = (index * 2 * PI) / sides;
+  const half = apothem * Math.tan(PI / sides) + 0.3;
+  const front = (v) => x0 + rake * (apothem - (v * Math.cos(angle) + apothem * Math.sin(angle)));
+  const g = k.side([[front(-half), -half], [x1, -half], [x1, half], [front(half), half]], thickness, {
+    bevel: 0.5, z: apothem - thickness / 2, holes, slot,
   });
   g.rotateX(-angle);
 }
 
-const slotRow = (x0, x1, half, pitch = 40, len = 30, skew = 0) => {
+/** Evenly spaced slots; `lean` turns them into parallelograms. */
+const slotRow = (x0, x1, half, { pitch = 40, len = 31, lean = 0, shift = 0 } = {}) => {
   const out = [];
-  const n = Math.floor((x1 - x0 - 16) / pitch);
-  const start = (x0 + x1 - n * pitch) / 2 + (pitch - len) / 2;
+  const n = Math.floor((x1 - x0 - 12) / pitch);
+  const start = (x0 + x1 - n * pitch) / 2 + (pitch - len) / 2 + shift;
+  const r = Math.min(half * 0.95, 3.6);
   for (let i = 0; i < n; i++) {
     const a = start + i * pitch;
-    out.push([[a, -half, 3], [a + len, -half, 3], [a + len + skew, half, 3], [a + skew, half, 3]]);
+    out.push([[a - lean / 2, -half, r], [a + len - lean / 2, -half, r], [a + len + lean / 2, half, r], [a + lean / 2, half, r]]);
   }
   return out;
 };
 
-function octagon(k, len, { skew = 0, pitch = 40, slot = 30, wide = 3.6 } = {}) {
-  const R = 22;
-  const w = 2 * R * Math.tan(PI / 8) + 0.6;
-  const x0 = -len;
-  [0, 1, 2, 3, 4, 5, 6, 7].forEach((i) => {
-    if (i === 2) return; // the rail goes here
-    const angle = (i * PI) / 4;
-    const main = i % 2 === 0;
-    slotPanel(k, x0, -3, R, w, angle, main ? slotRow(x0, -3, 3.4) : slotRow(x0, -3, wide, pitch, slot, skew));
-  });
-  k.rail(x0 + 1, 0, 33);
-  k.along([[-9, 18], [9, 18], [7.8, 26], [-7.8, 26]], x0, -3);
-  k.pipe(-26, -2, 23.4, 18);
+const roundHoles = (x0, x1, r, pitch) => {
+  const out = [];
+  for (let x = x0 + 14; x < x1 - 10; x += pitch) {
+    out.push(Array.from({ length: 8 }, (_, i) => [x + Math.cos((i / 8) * 2 * PI) * r * 1.08, Math.sin((i / 8) * 2 * PI) * r * 1.08, r * 0.4]));
+  }
+  return out;
+};
+
+function topRail(k, len) {
+  k.rail(-len + 1, 0, 33);
+  k.along([[-9.5, 18], [9.5, 18], [7.8, 26], [-7.8, 26]], -len, -2);
 }
 
+/** Barrel nut clamp: split block under the rear with two cross bolts. */
+function clampBlock(k, y = -22) {
+  k.box(-40, -6, y - 5, y + 4, -7, 7, 'body', 2);
+  for (const x of [-32, -14]) for (const s of [1, -1]) k.bolt(x, y - 1.2, s * 7, 2.6);
+  for (const s of [1, -1]) k.side([[-14, 6, 2], [-14, 16, 3], [6, 16, 3], [6, 6, 2]], 3, { z: s * 18.4, bevel: 0.8 });
+}
+
+function freeFloat(k, len, { upper, side, rake = 0.36 } = {}) {
+  const x0 = -len;
+  for (let i = 0; i < 8; i++) {
+    if (i === 2) continue; // the rail goes here
+    const main = i % 2 === 0;
+    const low = i === 5 || i === 7;
+    facet(k, x0, -3, {
+      apothem: 22, index: i, rake,
+      holes: main || low ? slotRow(x0 + 14, -8, 3.5, side) : upper(x0 + 8, -8),
+    });
+  }
+  k.pipe(-30, -2, 22.6, 18);
+  k.pipe(-44, -38, 20.4, 18);
+  topRail(k, len);
+  clampBlock(k);
+}
+
+const ovals = (x0, x1) => slotRow(x0, x1, 3.6, { pitch: 20, len: 13 });
+
 export const handguards = {
-  slot10: (k) => octagon(k, 250),
-  slot13: (k) => octagon(k, 330),
-  blade12: (k) => octagon(k, 300, { skew: 12, pitch: 28, slot: 12, wide: 5.4 }),
+  slot10: (k) => freeFloat(k, 250, { upper: ovals }),
+  slot13: (k) => freeFloat(k, 330, { upper: ovals }),
+  blade12: (k) => freeFloat(k, 300, {
+    rake: 0.6,
+    upper: (a, b) => slotRow(a, b, 6, { pitch: 24, len: 13, lean: 11 }),
+    side: { pitch: 48, len: 33, lean: 6 },
+  }),
   quad9(k) {
-    const sq = (a) => [[-a, -a, 4], [a, -a, 4], [a, a, 4], [-a, a, 4]];
-    k.along(sq(19), -230, -3, { holes: [sq(15)], bevel: 1 });
-    k.rail(-229, 0, 33);
-    k.along([[-9, 17], [9, 17], [7.8, 26], [-7.8, 26]], -230, -3);
-    for (const a of [PI / 2, -PI / 2, PI]) k.rail(-229, -8, 27, { turnX: a });
+    const x0 = -230;
+    for (let i = 0; i < 8; i++) {
+      facet(k, x0, -3, { apothem: 20.5, index: i, thickness: 3, holes: i % 2 ? roundHoles(x0, -6, 4.3, 17) : [] });
+    }
+    topRail(k, 230);
+    for (const a of [PI / 2, -PI / 2, PI]) k.rail(x0 + 1, -8, 27, { turnX: a });
+    k.pipe(x0 - 1, x0 + 5, 22, 17);
+    k.pipe(-10, -2, 23, 17);
+    for (const s of [1, -1]) for (const x of [-20, -44]) k.bolt(x, -14.5, s * 16.4, 2.6);
   },
   classic(k) {
-    k.turn([[-190, 14], [-190, 22], [-184, 25], [-20, 30], [-12, 26], [-3, 24], [-3, 14]], { seg: 48 });
-    for (let i = 0; i < 12; i++) k.pipe(-178 + i * 13, -172 + i * 13, 26.4 + i * 0.37, 20);
-    k.rail(-189, 0, 33);
-    k.along([[-9, 14], [9, 14], [7.8, 26], [-7.8, 26]], -190, -3);
-    k.pipe(-196, -189, 21, 10, { slot: 'steel' });
+    // two-piece round guard: smooth taper, finger ribs below, vent holes above
+    k.turn([[-190, 12], [-190, 21], [-184, 24.5], [-30, 30], [-16, 28.5], [-12, 25], [-3, 24], [-3, 12]], { seg: 56 });
+    for (let i = 0; i < 11; i++) {
+      const x = -176 + i * 13.2;
+      const r = 24.8 + ((x + 184) / 154) * 5.4;
+      k.turn([[x, r - 1.6], [x + 1.5, r + 0.7], [x + 6, r + 0.7], [x + 7.5, r - 1.6]], { seg: 56 });
+    }
+    for (let i = 0; i < 9; i++) for (const s of [1, -1]) {
+      k.pin(-170 + i * 16.5, 0, 3, 22, 25.9 + i * 0.52, 'dark').rotateX(s > 0 ? -0.95 : -(PI - 0.95));
+    }
+    topRail(k, 189);
+    k.turn([[-14, 22], [-11, 31], [-5, 31], [-3, 24]], { slot: 'steel', seg: 48 });
+    k.knurl(-11, -5, 30.6, 34, { slot: 'steel', size: 1.6 });
+    k.pipe(-197, -189, 20, 10, { slot: 'steel' });
+  },
+  hex11(k) {
+    const x0 = -280;
+    for (let i = 0; i < 12; i++) {
+      if (i === 3) continue;
+      const holes = [];
+      for (let x = x0 + 16 + (i % 2) * 7; x < -34; x += 14) {
+        holes.push(Array.from({ length: 6 }, (_, j) => [x + Math.cos((j / 6) * 2 * PI) * 4.9, Math.sin((j / 6) * 2 * PI) * 4.9]));
+      }
+      facet(k, x0, -3, { apothem: 22, sides: 12, index: i, holes, rake: 0.3, thickness: 2.2 });
+    }
+    k.pipe(-26, -2, 23, 18);
+    k.pipe(x0 + 14, x0 + 19, 21.4, 19);
+    topRail(k, 280);
+    clampBlock(k);
   },
 };
 
@@ -197,28 +291,48 @@ export const barrels = {
 // x = 0 is the end of the barrel
 export const muzzles = {
   birdcage(k) {
-    k.tube(0, 15, 10.5);
-    k.pipe(-34, -28, 11, 6);
-    for (let i = 0; i < 6; i++) {
-      const g = k.box(-30, 2, -2.6, 2.6, 6.4, 10.8, 'body', 0.8);
-      g.rotateX((i / 6) * PI * 2);
+    k.tube(-2, 14, 10.8);
+    for (const a of [0, PI]) {
+      const g = k.box(2, 11, 9.4, 11.2, -5, 5, 'body', 0.4);
+      g.rotateX(a + PI / 2);
     }
-    k.tube(-28, 0, 5, { slot: 'dark' });
+    k.pipe(-36, -30, 11, 6.2);
+    k.tube(-31, 0, 5.4, { slot: 'dark' });
+    // closed floor, five open slots above
+    for (let i = 0; i < 9; i++) {
+      const top = i < 6;
+      const a = top ? -PI * 0.62 + (i / 5) * PI * 1.24 : PI * 0.82 + ((i - 6) / 2) * PI * 0.36;
+      const g = k.box(-32, 0, 6.6, 10.9, top ? -2 : -4, top ? 2 : 4, 'body', 1);
+      g.rotateX(a);
+    }
+    k.pipe(13, 16.5, 11.6, 8, { slot: 'steel' });
   },
   brake(k) {
     k.tube(-2, 15, 11);
-    const face = [[-12, -11, 4], [12, -11, 4], [12, 11, 4], [-12, 11, 4]];
-    [-12, -26, -40].forEach((x) => k.along(face, x, x + 6));
-    k.tube(-40, 0, 6.5);
-    k.box(-40, 0, 7, 11, -6, 6);
-    k.box(-40, 0, -11, -7, -6, 6);
-    k.tube(-40.4, -39, 4.2, { slot: 'dark' });
+    const face = [[-12.5, -11, 5], [12.5, -11, 5], [12.5, 11, 5], [-12.5, 11, 5]];
+    [[-13, 7], [-27, 7], [-42, 8]].forEach(([x, w]) => k.along(face, x, x + w, { bevel: 1.2 }));
+    k.tube(-42, 0, 6.5);
+    for (const s of [1, -1]) k.box(-42, 0, s > 0 ? 7 : -11, s > 0 ? 11 : -7, -8, 8, 'body', 1.6);
+    for (let i = 0; i < 3; i++) k.post(-31 + i * 14, 0, 1.7, 10.6, 11.2, 'dark');
+    k.tube(-42.4, -40.8, 4.2, { slot: 'dark' });
+    k.pipe(14, 17.5, 11.6, 8, { slot: 'steel' });
   },
   can(k) {
-    k.turn([[14, 10], [14, 17], [10, 19.5], [-150, 19.5], [-156, 16], [-156, 6], [-152, 5]], { seg: 56 });
-    k.knurl(-6, 10, 19.3, 30, { size: 1.5 });
-    k.pipe(-14, -10, 20.2, 16);
-    k.tube(-155, -150, 6, { slot: 'dark' });
+    // smooth body between two machined ends
+    k.turn([[-138, 18], [-136, 19.2], [-10, 19.2], [-8, 18]], { seg: 64 });
+    k.turn([[-8, 17], [-7, 18.6], [14, 18.6], [16, 15], [16, 9]], { seg: 64 });
+    for (let i = 0; i < 12; i++) {
+      const g = k.box(-5, 12, 17.6, 19.5, -2.6, 2.6, 'body', 0.8);
+      g.rotateX((i / 12) * 2 * PI);
+    }
+    k.turn([[-158, 7], [-158, 15], [-155, 17.6], [-140, 17.6], [-138, 16.4]], { seg: 64 });
+    for (let i = 0; i < 8; i++) {
+      const g = k.box(-158.6, -150, 13.6, 18.2, -1.5, 1.5, 'dark', 0.3);
+      g.rotateX((i / 8) * 2 * PI);
+    }
+    k.tube(-158.3, -150, 5.6, { slot: 'dark' });
+    k.box(-96, -58, 2.6, 3.6, 18.6, 19.1, 'steel', 0.2);
+    k.box(-96, -72, -0.4, 0.4, 18.8, 19.35, 'steel', 0.2);
   },
   short(k) {
     k.along(
@@ -227,11 +341,66 @@ export const muzzles = {
     );
     k.pipe(-95, -90, 12, 5.5, { slot: 'steel' });
     k.tube(-94, -89, 5.6, { slot: 'dark' });
-    for (let i = 0; i < 4; i++) k.side([[-80 + i * 20, -5, 2], [-72 + i * 20, 5, 2], [-64 + i * 20, 5, 2], [-72 + i * 20, -5, 2]], 40, { slot: 'steel', bevel: 0.8 });
+    for (let a = 0; a < 4; a++) {
+      for (let i = 0; i < 4; i++) {
+        const g = k.side([[-82 + i * 19, -5, 2], [-74 + i * 19, 5, 2], [-65 + i * 19, 5, 2], [-73 + i * 19, -5, 2]], 1.6, { z: 18.6, slot: 'dark', bevel: 0.3 });
+        g.rotateX((a * PI) / 2);
+      }
+    }
   },
   tip(k) {
     k.turn([[12, 8], [12, 10.5], [-4, 11.5], [-30, 11.5], [-33, 9.5], [-33, 6], [-30, 5]], { slot: 'orange' });
     k.tube(-31, -28, 5.4, { slot: 'dark' });
+  },
+  linear(k) {
+    // stacked blast rings with a ported front section
+    k.turn([[16, 8], [16, 11], [13, 12.5], [4, 12.5], [0, 17]]);
+    for (let i = 0; i < 4; i++) {
+      const x = -1 - i * 13;
+      k.turn([[x, 12], [x, 16.6], [x - 1, 17.6], [x - 9.6, 17.6], [x - 10.6, 16.6], [x - 10.6, 12]], { seg: 56 });
+      k.tube(x - 13.2, x, 14.6);
+      for (const s of [1, -1]) k.pin(x - 5.4, 0, 2, s * 16, s * 17.9, 'dark');
+    }
+    k.turn([[-52, 12], [-52, 17], [-54, 18], [-84, 18], [-87, 16], [-87, 12.5], [-80, 12.5]], { seg: 56 });
+    for (let a = 0; a < 6; a++) for (let i = 0; i < 4; i++) for (const d of [-0.13, 0.13]) {
+      const g = k.pin(-60 - i * 6, 0, 1.7, 16.5, 18.3, 'dark');
+      g.rotateX((a * PI) / 3 + d);
+    }
+    k.tube(-84, -78, 12.4, { slot: 'dark' });
+  },
+  dimple(k) {
+    // dimpled tube with a notched quick-detach collar
+    k.turn([[-140, 8], [-140, 16], [-137, 18.4], [-10, 18.4], [-8, 17]], { seg: 64 });
+    for (let i = 0; i < 18; i++) for (let a = 0; a < 14; a++) {
+      const g = k.pin(-131 + i * 6.6, 0, 2.35, 17.2, 18.55, 'dark');
+      g.rotateX(((a + (i % 2) / 2) / 14) * 2 * PI);
+    }
+    k.turn([[-9, 16], [-8, 20], [-4, 21], [12, 21], [15, 18.5], [15, 10]], { seg: 64 });
+    for (let a = 0; a < 10; a++) {
+      const g = k.box(-6, 13, 19.4, 22, -3.6, 3.6, 'body', 1);
+      g.rotateX((a / 10) * 2 * PI);
+    }
+    k.tube(-140.4, -134, 6, { slot: 'dark' });
+  },
+  prong(k) {
+    k.tube(-4, 15, 11);
+    k.knurl(0, 4, 10.6, 18, { size: 1.6 });
+    for (let i = 0; i < 3; i++) {
+      k.moved(new THREE.Matrix4().makeRotationX((i / 3) * 2 * PI + PI / 3), (q) => {
+        q.side([[-50, 6, 1], [-46, 11, 3], [-2, 11, 2], [-2, 4], [-8, 4, 3]], 11, { bevel: 1.6 });
+      });
+    }
+    k.tube(-6, -3, 6, { slot: 'dark' });
+    k.pipe(14, 17.5, 11.6, 8, { slot: 'steel' });
+  },
+  tracer(k) {
+    k.turn([[14, 9], [14, 14], [12, 16], [-66, 16], [-70, 14], [-70, 8]], { seg: 56 });
+    k.knurl(-34, 2, 15.8, 40, { size: 1.5 });
+    for (const x of [6, -38, -62]) k.turn([[x - 1, 15], [x, 16.8], [x + 3, 16.8], [x + 4, 15]], { seg: 56 });
+    k.pipe(-72, -64, 12.6, 8, { slot: 'orange' });
+    k.tube(-69, -66, 8.2, { slot: 'lamp' });
+    k.pin(-50, 0, 4, 14, 17, 'rubber');
+    k.box(-56, -44, -0.8, 0.8, 15.9, 16.4, 'white', 0.2);
   },
 };
 
@@ -239,93 +408,224 @@ export const muzzles = {
 
 function bufferTube(k, end = 372) {
   k.tube(200, end, 14.6, { slot: 'steel' });
-  k.tube(203, 212, 18.6, { slot: 'steel' });
-  k.knurl(204, 211, 18.4, 12, { slot: 'steel', size: 3 });
-  k.box(212, end - 6, -20, -10, -4.5, 4.5, 'steel');
+  // end plate and castle nut
+  k.side([[203, -22, 3], [203, 17, 6], [206, 17, 2], [206, -22, 3]], 30, { slot: 'steel', bevel: 1 });
+  k.tube(206, 215, 18.2, { slot: 'steel' });
+  for (let i = 0; i < 8; i++) k.box(209, 215.6, 16.4, 19.4, -2.4, 2.4, 'dark', 0.6).rotateX((i / 8) * 2 * PI);
+  k.box(212, end - 4, -20.5, -10, -4.5, 4.5, 'steel');
+  for (let x = 226; x < end - 14; x += 19) k.post(x, 0, 2.6, -21, -19, 'dark');
 }
+
+/** Sleeve that rides on the buffer tube, rounded over the cheek. */
+const sleeve = (x0, x1, y0 = 0, half = 21) => [
+  [x0, y0 - 1, 90, 18, 17, 17.5, 3], [x0 + 5, y0 - 1, 90, 20, 19, 19, 3.2],
+  [x0 + 18, y0 - 1, 90, 21, 20, half - 1, 3], [(x0 + x1) / 2, y0, 90, 21, 20.5, half, 2.8],
+  [x1 - 4, y0 + 1, 90, 20, 21, half - 1, 2.8], [x1, y0 + 1, 90, 18, 19, half - 3, 2.8],
+];
+
+/** Rubber pad with a slight curve and horizontal grooves. */
+function buttPad(k, x, top, bottom, half = 18) {
+  const mid = (top + bottom) / 2;
+  const h = (top - bottom) / 2;
+  k.loft([[x, mid, 90, h, h, half, 5], [x + 6, mid, 90, h + 1, h + 1, half + 0.6, 5], [x + 12, mid, 90, h - 1.5, h - 1.5, half - 1.5, 4.5]], { slot: 'rubber', steps: 4 });
+  const n = Math.floor((h * 2 - 14) / 6);
+  for (let i = 0; i <= n; i++) k.box(x + 10.5, x + 13, bottom + 7 + i * 6, bottom + 10 + i * 6, -half + 3.5, half - 3.5, 'rubber', 0.9);
+}
+
+/** Squeeze lever under an adjustable stock. */
+const lever = (k, x, y) => {
+  k.side([[x, y, 3], [x + 4, y - 11, 4], [x + 34, y - 14, 5], [x + 46, y - 4, 4], [x + 40, y, 3]], 12, { slot: 'steel', bevel: 2 });
+  k.pin(x + 38, y - 5, 2.4, -8, 8, 'bolt');
+};
 
 export const stocks = {
   carbine(k) {
     bufferTube(k);
+    k.loft(sleeve(250, 380));
+    // strut and toe around an open triangle
     k.side(
-      [[252, -23, 4], [252, 17, 6], [372, 20, 8], [384, 12, 4], [386, -92, 5], [370, -98, 6], [352, -90, 10], [336, -58, 14], [300, -27, 10]],
-      34,
-      { bevel: 4, holes: [[[318, -26, 4], [372, -26, 4], [372, -82, 5], [362, -82, 5]]] },
+      [[262, -14, 5], [262, -25, 6], [306, -32, 14], [344, -74, 12], [362, -98, 10], [380, -100, 5], [382, 8, 5], [350, 8, 5]],
+      27, { bevel: 5, holes: [[[318, -27, 6], [366, -27, 5], [366, -84, 6], [358, -84, 6], [328, -48, 8]]] },
     );
-    k.side([[262, -2, 4], [262, 14, 4], [366, 16, 5], [366, -12, 6]], 43, { bevel: 5 });
-    k.side([[258, -20, 2], [258, -31, 3], [288, -33, 3], [296, -22, 2]], 14, { slot: 'steel' });
-    k.side([[384, 18, 4], [394, 14, 5], [396, -90, 6], [384, -98, 4]], 37, { slot: 'rubber', bevel: 2.5 });
-    for (let i = 0; i < 9; i++) k.box(395, 397.4, 4 - i * 11, 8 - i * 11, -15, 15, 'rubber');
+    k.side([[372, 14, 6], [372, -98, 8], [384, -98, 4], [384, 16, 4]], 34, { bevel: 4 });
+    for (const s of [1, -1]) {
+      k.side([[270, -4, 4], [276, 5, 4], [350, 7, 4], [356, -2, 4]], 2.4, { z: s * 20.6, bevel: 0.9 });
+      k.pin(364, -12, 5.6, s * 12, s * 17.6, 'steel');
+      k.pin(364, -12, 3.4, s * 14, s * 18, 'dark');
+    }
+    lever(k, 266, -21);
+    buttPad(k, 382, 18, -101, 18.5);
   },
   frame(k) {
     bufferTube(k, 360);
+    k.loft(sleeve(236, 388, 1, 20));
     k.side(
-      [[232, -22, 4], [238, 20, 6], [380, 22, 6], [392, 14, 4], [396, -84, 8], [384, -98, 8], [366, -96, 8], [262, -34, 14]],
-      28,
-      {
-        bevel: 3,
-        holes: [
-          [[288, -24, 5], [376, -20, 5], [380, -80, 6], [370, -82, 6]],
-        ],
-      },
+      [[242, -12, 5], [242, -26, 6], [262, -36, 12], [356, -92, 10], [382, -98, 6], [390, -90, 6], [392, 8, 5], [350, 10, 5]],
+      24, { bevel: 4, holes: [[[300, -25, 6], [372, -24, 6], [376, -78, 8], [368, -82, 7], [304, -43, 8]]] },
     );
-    k.side([[250, 6, 4], [250, 22, 5], [372, 27, 6], [372, 6, 6]], 40, { bevel: 5 });
-    k.side([[296, -24], [306, -24], [366, -62], [366, -72]], 14);
-    k.pin(250, -8, 5, -16, 16);
-    k.pin(366, -4, 5, -16, 16);
-    k.side([[390, 20, 5], [402, 12, 6], [404, -84, 8], [392, -98, 5]], 36, { slot: 'rubber', bevel: 3 });
+    for (const s of [1, -1]) {
+      k.side([[248, -8, 4], [252, 6, 4], [372, 9, 4], [376, -6, 4]], 2.2, { z: s * 19.8, bevel: 0.9 });
+      for (let i = 0; i < 4; i++) k.box(262 + i * 9, 266 + i * 9, -4, 4, s > 0 ? 20 : -21.6, s > 0 ? 21.6 : -20, 'dark', 0.5);
+      k.pin(372, -10, 5.4, s * 10, s * 15.6, 'steel');
+      k.bolt(250, -21, s * 12, 3);
+    }
+    buttPad(k, 388, 20, -98, 18);
   },
   fixed(k) {
-    k.tube(200, 214, 18.4, { slot: 'steel' });
-    k.side(
-      [[208, -19, 5], [208, 19, 6], [260, 20, 10], [408, 16, 4], [410, -104, 4], [398, -108, 6], [286, -40, 30], [240, -21, 10]],
-      38,
-      { bevel: 7 },
-    );
-    k.side([[408, 18, 3], [414, 16, 3], [416, -106, 3], [408, -110, 3]], 40, { slot: 'rubber', bevel: 1.5 });
-    k.pin(392, -78, 4, -21, 21);
+    k.tube(200, 212, 18.4, { slot: 'steel' });
+    k.side([[203, -22, 3], [203, 17, 6], [206, 17, 2], [206, -22, 3]], 30, { slot: 'steel', bevel: 1 });
+    k.loft([
+      [207, -1, 90, 19, 18, 17.5, 2.4], [222, -2, 90, 22, 20, 19, 2.6], [270, -9, 90, 32, 27, 20, 3],
+      [340, -24, 90, 51, 41, 20, 3.4], [402, -38, 90, 68, 54, 20.5, 4],
+    ], { steps: 9 });
+    k.loft([[401, -38, 90, 69, 55, 21, 4.4], [406, -38, 90, 69, 55, 21, 4.4], [409, -38, 90, 67, 53, 19.5, 4.4]], { slot: 'steel', steps: 2 });
+    k.box(408, 410, -86, -40, -9, 9, 'rubber', 1);
+    for (let i = 0; i < 15; i++) k.box(409, 410.6, -84 + i * 3, -82.6 + i * 3, -8, 8, 'rubber', 0.4);
+    k.side([[370, -84, 2], [392, -94, 2], [392, -109, 4], [384, -110, 4], [372, -99, 3]], 4, { slot: 'steel', bevel: 1, holes: [[[378, -99, 1], [388, -102, 1], [387, -106.5, 1.5], [382, -106, 1.5]]] });
   },
   pdw(k) {
-    k.tube(200, 246, 17.5, { slot: 'steel' });
-    k.side([[202, -18, 4], [202, 19, 4], [244, 19, 6], [250, 8, 4], [250, -18, 4]], 46, { bevel: 4 });
-    for (const z of [-18, 18]) k.tube(214, 352, 4, { z, y: 4, slot: 'steel', seg: 18 });
-    k.side([[344, 14, 5], [358, 14, 5], [364, -84, 8], [350, -92, 6], [342, -70, 10], [348, -20, 12]], 44, { bevel: 3.5 });
-    k.side([[357, 14, 4], [364, 10, 4], [371, -84, 6], [361, -92, 4]], 40, { slot: 'rubber', bevel: 2 });
+    k.side([[203, -22, 3], [203, 17, 6], [206, 17, 2], [206, -22, 3]], 34, { slot: 'steel', bevel: 1 });
+    k.tube(200, 250, 14.5, { slot: 'steel' });
+    k.loft([[206, -1, 90, 19, 19, 22, 5], [212, -1, 90, 20, 20, 24, 5], [246, -1, 90, 20, 20, 24, 5], [251, -1, 90, 18, 18, 22, 5]], { steps: 5 });
+    for (const s of [1, -1]) {
+      k.tube(214, 346, 4.4, { z: s * 18.5, y: 4, slot: 'steel', seg: 20 });
+      for (let i = 0; i < 5; i++) k.tube(264 + i * 16, 268 + i * 16, 3.4, { z: s * 18.5, y: 4, slot: 'dark', seg: 16 });
+      k.bolt(240, -12, s * 23.6, 3);
+      k.box(216, 234, -8, -4, s > 0 ? 23.4 : -25, s > 0 ? 25 : -23.4, 'steel', 1);
+    }
+    k.loft([[344, 4, 90, 11, 11, 25, 5], [352, 3, 90, 13, 12, 25, 5]], { steps: 3 });
+    k.side([[342, 14, 5], [356, 15, 5], [360, -84, 8], [350, -92, 7], [338, -82, 9], [346, -30, 14]], 34, { bevel: 5, holes: [[[349, -18, 3], [353, -18, 3], [354, -72, 3], [348, -74, 3]]] });
+    buttPad(k, 354, 16, -90, 18);
+  },
+  le(k) {
+    bufferTube(k);
+    k.loft(sleeve(252, 384, 0, 20.5));
+    // long flutes along the cheek
+    for (const a of [0.62, 0.2, -0.22]) for (const s of [1, -1]) {
+      for (const [x0, x1] of [[268, 318], [324, 370]]) k.box(x0, x1, -1.8, 1.8, 19.4, 21.1, 'dark', 0.8).rotateX(s > 0 ? -a : PI + a);
+    }
+    k.side(
+      [[258, -14, 4], [258, -24, 5], [318, -28, 16], [352, -72, 10], [352, -92, 6], [362, -100, 5], [380, -100, 4], [384, -10, 4]],
+      21, { bevel: 4, holes: [[[338, -24, 4], [370, -24, 4], [370, -34, 4], [342, -34, 4]]] },
+    );
+    k.side([[300, -28, 4], [316, -28, 8], [352, -76, 6], [342, -78, 5]], 13, { bevel: 2.4 });
+    k.side([[358, -98, 3], [378, -98, 3], [374, -112, 5], [362, -112, 5]], 5, { slot: 'steel', bevel: 1.2, holes: [[[363, -101, 2], [373, -101, 2], [371, -108.5, 2.5], [365, -108.5, 2.5]]] });
+    lever(k, 272, -22);
+    k.loft([[381, -39, 90, 62, 60, 17.5, 4.4], [388, -39, 90, 62, 60, 17.5, 4.4], [391, -39, 90, 59, 58, 15, 4.4]], { slot: 'body', steps: 3 });
+    for (let i = 0; i < 18; i++) k.box(389, 391.8, -93 + i * 6.2, -90 + i * 6.2, -13, 13, 'body', 0.7);
+  },
+  sniper(k) {
+    bufferTube(k, 330);
+    k.loft([[214, -2, 90, 23, 18, 19, 4], [226, -4, 90, 27, 20, 21, 4], [262, -6, 90, 30, 22, 21, 4], [384, -8, 90, 34, 22, 21, 4.4], [390, -8, 90, 33, 21, 20, 4.4]]);
+    k.side([[306, -26], [352, -104, 6], [392, -106, 5], [392, -26]], 32, { bevel: 3, holes: [[[340, -54, 5], [378, -54, 5], [378, -90, 5], [362, -90, 5]]] });
+    // raised cheek piece on two posts, with its thumb wheels
+    k.loft([[252, 27, 90, 6, 7, 15, 4], [260, 27, 90, 8, 9, 18.5, 3], [352, 27, 90, 8, 9, 18.5, 3], [360, 27, 90, 6, 7, 15, 4]]);
+    for (const x of [276, 336]) k.post(x, 0, 4, 10, 24, 'steel');
+    for (const s of [1, -1]) {
+      k.pin(306, -12, 10, s * 18, s * 25, 'steel');
+      for (let i = 0; i < 14; i++) k.pin(306 + Math.cos((i / 14) * 2 * PI) * 9.6, -12 + Math.sin((i / 14) * 2 * PI) * 9.6, 1.3, s * 20, s * 25.4, 'steel');
+      k.side([[326, -2, 3], [326, 6, 3], [378, 6, 3], [378, -2, 3]], 2, { z: s * 21, slot: 'dark', bevel: 0.6 });
+    }
+    k.rail(349, 389, 113, { slot: 'steel', turnX: PI });
+    for (const y of [-6, -70]) k.tube(388, 402, 5, { y, slot: 'steel' });
+    k.side([[398, 14, 4], [404, 14, 4], [404, -106, 4], [398, -106, 4]], 34, { slot: 'steel', bevel: 1.5 });
+    buttPad(k, 402, 17, -108, 18.5);
+  },
+  riser(k) {
+    bufferTube(k);
+    k.loft(sleeve(246, 380, -1, 20));
+    // separate cheek rest standing off the sleeve
+    k.loft([[256, 29, 90, 5, 6, 14, 4], [264, 29, 90, 6, 8, 18.5, 3.2], [358, 29, 90, 6, 8, 18.5, 3.2], [368, 28, 90, 5, 6, 15, 4]]);
+    for (const x of [276, 312, 348]) k.box(x - 7, x + 7, 16, 26, -11, 11, 'body', 2);
+    k.side(
+      [[252, -14, 4], [252, -25, 5], [292, -27, 6], [334, -72, 6], [336, -92, 5], [348, -102, 5], [374, -100, 6], [382, 4, 4]],
+      23, { bevel: 3, holes: [
+        [[306, -25, 4], [352, -25, 4], [352, -36, 4], [332, -52, 4]],
+        [[346, -54, 4], [362, -44, 4], [364, -84, 5], [350, -84, 5]],
+      ] },
+    );
+    for (let i = 0; i < 8; i++) k.box(-3, 3, -2, 2, -12.6, 12.6, 'body', 0.8).applyMatrix4(new THREE.Matrix4().makeTranslation(294 + i * 5.4, -31 - i * 5.8, 0).multiply(new THREE.Matrix4().makeRotationZ(-0.82)));
+    for (const s of [1, -1]) {
+      k.side([[262, -8, 3], [270, 6, 3], [350, 8, 3], [366, -6, 3]], 2.4, { z: s * 19.8, bevel: 0.9 });
+      k.pin(360, -14, 5.6, s * 10, s * 14, 'steel');
+    }
+    lever(k, 262, -22);
+    buttPad(k, 380, 18, -100, 18);
   },
 };
 
-const gripBody = (extra = 0) => [
-  [132, -43], [168, -43, 4], [176, -50 - extra, 10], [172, -62, 14], [198, -134, 8], [194, -143, 5], [160, -150, 6], [152, -143, 6], [136, -84, 20], [138, -62, 10],
+const DOWN = 22; // grip rake in degrees
+/** Sections run from the receiver down to the heel. */
+const ergoPath = [
+  [150, -44, 0, 16, 20, 13.5, 4], [151, -54, 6, 15, 21, 14, 3.2], [154, -66, 14, 16, 18, 14.6, 2.7], [161, -84, DOWN, 18, 18, 15.4, 2.6],
+  [169, -104, DOWN, 17, 19, 15.8, 2.6], [177, -124, DOWN, 17, 20, 15.8, 2.7], [184, -143, 16, 19, 20, 15.4, 3],
 ];
+const a2Path = [
+  [150, -44, 0, 15, 17, 12.5, 4], [151, -56, 8, 13, 16, 12.8, 3], [155, -70, 16, 14, 15, 13.2, 2.6], [162, -86, 20, 18, 15, 13.6, 2.4],
+  [167, -101, 22, 14, 16, 13.8, 2.5], [174, -120, 22, 14, 17, 14, 2.6], [180, -136, 20, 15, 18, 14, 3],
+];
+/** Tang that fills the web of the hand behind the receiver. */
+const beaver = (k) => k.side([[150, -42, 2], [176, -42, 3], [188, -35, 3], [190, -40, 3], [180, -56, 12], [168, -66, 6]], 20, { bevel: 4 });
+const heelPlate = (k, x, y, tilt, half) => {
+  k.loft([[x - 0.6, y + 1.6, tilt, 19.2, 20.2, half, 3.2], [x + 1.6, y - 4, tilt, 19.6, 20.6, half, 3.2]], { slot: 'steel', steps: 2 });
+};
 
 export const grips = {
   ergo(k) {
-    k.side(gripBody(4), 30, { bevel: 7 });
-    k.side([[144, -78, 5], [168, -74, 5], [186, -126, 5], [160, -134, 5]], 32.5, { bevel: 2 });
-    for (let i = 0; i < 7; i++) {
-      const x = 147 + i * 2.2;
-      const y = -84 - i * 7;
-      k.side([[x, y, 1], [x + 22, y + 5, 1], [x + 23, y + 2, 1], [x + 1, y - 3, 1]], 34.4, { bevel: 0.8 });
-    }
+    k.loft(ergoPath);
+    beaver(k);
+    k.patch(ergoPath, { t0: 0.36, t1: 0.93 });
+    k.patch(ergoPath, { t0: 0.34, t1: 0.95, arcs: [[-34, 34]] });
+    for (let i = 0; i < 9; i++) k.patch(ergoPath, { t0: 0.4 + i * 0.06, t1: 0.435 + i * 0.06, arcs: [[152, 208]], slot: 'body', rows: 4, grow: 1 });
+    heelPlate(k, 184.5, -144, 16, 16);
   },
   standard(k) {
-    k.side([[134, -43], [166, -43, 4], [170, -58, 10], [190, -126, 5], [160, -138, 5], [150, -104, 3], [141, -99, 5], [145, -88, 5], [140, -66, 8]], 27, { bevel: 6 });
+    k.loft(a2Path);
+    k.patch(a2Path, { t0: 0.34, t1: 0.95, arcs: [[48, 128], [232, 312]] });
+    for (let i = 0; i < 13; i++) k.patch(a2Path, { t0: 0.3 + i * 0.05, t1: 0.325 + i * 0.05, arcs: [[-30, 30]], slot: 'body', rows: 3, cols: 8, grow: 0.7 });
   },
   skeleton(k) {
-    k.side(gripBody(), 22, {
-      bevel: 2,
-      holes: [
-        [[146, -60, 5], [164, -60, 5], [170, -82, 4], [150, -88, 5]],
-        [[153, -96, 4], [173, -90, 4], [186, -130, 5], [164, -136, 5]],
-      ],
-    });
-    k.side([[171, -62, 4], [177, -60, 4], [201, -134, 4], [194, -138, 3]], 28, { slot: 'rubber', bevel: 2 });
+    k.side(
+      [[133, -43], [172, -43, 4], [176, -52, 8], [173, -64, 14], [200, -134, 7], [195, -144, 5], [162, -151, 6], [155, -144, 6], [137, -84, 20], [138, -62, 10]],
+      22, { bevel: 2.4, holes: [
+        [[147, -58, 5], [165, -58, 5], [169, -78, 4], [151, -84, 5]],
+        [[154, -92, 4], [172, -86, 4], [179, -107, 4], [161, -113, 4]],
+        [[164, -121, 4], [182, -115, 4], [189, -132, 5], [169, -139, 5]],
+      ] },
+    );
+    k.side([[168, -62, 4], [176, -60, 5], [203, -132, 5], [196, -137, 4]], 25.4, { slot: 'rubber', bevel: 3 });
+    for (let i = 0; i < 9; i++) k.side([[170 + i * 2.75, -66 - i * 7.2, 1], [178.6 + i * 2.75, -64 - i * 7.2, 2], [180 + i * 2.75, -67.6 - i * 7.2, 2], [171 + i * 2.75, -70 - i * 7.2, 1]], 22, { slot: 'rubber', bevel: 1.2 });
+    for (const s of [1, -1]) k.bolt(142, -52, s * 11, 2.4);
+  },
+  slotted(k) {
+    // machined block with diagonal cooling cuts
+    const p = ergoPath.map(([x, y, a, f, r, h]) => [x, y, a, f - 0.5, r - 1, h - 0.6, 4.6]);
+    k.loft(p);
+    beaver(k);
+    for (let i = 0; i < 8; i++) {
+      const x = 156 + i * 3.5;
+      const y = -72 - i * 8.6;
+      for (const s of [1, -1]) {
+        k.side([[x - 10, y - 3, 1.5], [x + 15, y + 5, 1.5], [x + 16.5, y + 1.4, 1.5], [x - 8.5, y - 6.6, 1.5]], 2, { z: s * 14.6, slot: 'dark', bevel: 0.4 });
+      }
+    }
+    heelPlate(k, 184.5, -144, 16, 15.4);
+  },
+  stippled(k) {
+    const p = [
+      [150, -44, 0, 16, 20, 13.5, 4], [152, -56, 4, 16, 18, 14.5, 3], [155, -72, 10, 18, 16, 15.6, 2.7], [159, -90, 13, 19, 17, 16.4, 2.7],
+      [164, -110, 13, 19, 18, 16.6, 2.8], [169, -130, 13, 19, 19, 16.4, 2.9], [173, -146, 10, 20, 20, 16, 3.2],
+    ];
+    k.loft(p);
+    beaver(k);
+    k.patch(p, { t0: 0.2, t1: 0.96, arcs: [[30, 168], [192, 330]], cols: 30, rows: 30 });
+    k.patch(p, { t0: 0.3, t1: 0.96, arcs: [[-27, 27]] });
   },
 };
 
 /** Magazine body following a gentle arc. */
-function magazine(k, len, bend, { width = 22, ribs = true } = {}) {
-  const N = 28;
+function magazine(k, len, bend, { width = 22, style = 'poly', slot = 'body' } = {}) {
+  const N = 32;
   const line = [];
   let x = 42;
   let y = -22;
@@ -336,271 +636,557 @@ function magazine(k, len, bend, { width = 22, ribs = true } = {}) {
     x -= Math.sin(a) * (len / N);
     y -= Math.cos(a) * (len / N);
   }
-  const at = (t) => line[Math.round(Math.min(1, Math.max(0, t)) * N)];
-  const patch = (u0, u1, t0, t1, w, slot, bevel = 1.2) => {
+  const p = (c, u) => [c.x + Math.cos(c.a) * u, c.y - Math.sin(c.a) * u];
+  const patch = (u0, u1, t0, t1, w, sl = slot, bevel = 1.2, z = 0) => {
     const pts = [];
     const i0 = Math.round(t0 * N);
-    const i1 = Math.round(t1 * N);
-    const p = (c, u) => [c.x + Math.cos(c.a) * u, c.y - Math.sin(c.a) * u];
+    const i1 = Math.max(i0 + 1, Math.round(t1 * N));
     for (let i = i0; i <= i1; i++) pts.push(p(line[i], u0));
     for (let i = i1; i >= i0; i--) pts.push(p(line[i], u1));
-    k.side(pts, w, { slot, bevel });
+    k.side(pts, w, { slot: sl, bevel, z });
   };
-  patch(-31, 31, 0, 1, width, 'body', 2.4);
-  if (ribs) {
-    patch(-32, -24, 0.36, 0.97, width + 2.6);
-    patch(24, 32, 0.36, 0.97, width + 2.6);
-    patch(-3, 3, 0.36, 0.97, width + 2.6);
-    for (let i = 0; i < 5; i++) {
-      const t = 0.36 + i * 0.145;
-      patch(-31, 31, t, t + 0.036, width + 2.6);
+  const e = line[N];
+  const base = (fn) => k.moved(new THREE.Matrix4().makeRotationZ(-e.a).setPosition(e.x, e.y, 0), fn);
+  const start = 60 / len; // just below the magazine well
+
+  if (style === 'clear') {
+    patch(-31, 31, 0, start * 0.92, width, 'body', 2.4);
+    patch(-31, 31, start * 0.9, 1, width, 'smoke', 2.4);
+    for (const u of [-30, 27]) patch(u, u + 3, start * 0.9, 1, width + 1.6, 'body', 0.8);
+    // stacked BBs and the follower spring
+    for (let i = 0; i < 40; i++) {
+      const c = line[Math.min(N, Math.round((start + 0.02 + (i >> 2) * 0.052) * N))];
+      const [bx, by] = p(c, -19 + (i % 4) * 11);
+      const g = new THREE.SphereGeometry(4.6, 14, 10);
+      g.translate(bx, by, i % 2 ? 3.4 : -3.4);
+      if (start + (i >> 2) * 0.052 < 0.94) k.add(g, 'white');
     }
-  } else {
-    patch(-18, -12, 0.3, 0.95, width + 1.6);
-    patch(10, 16, 0.3, 0.95, width + 1.6);
+  } else patch(-31, 31, 0, 1, width, slot, 2.4);
+
+  if (style === 'poly') {
+    // thicker lower body with cross ribs and a smooth spine panel
+    patch(-32, 32, start, 0.98, width + 1.6, slot, 1.6);
+    const ribs = Math.round((len * (0.96 - start)) / 15);
+    for (let i = 0; i < ribs; i++) {
+      const t = start + 0.02 + (i / ribs) * (0.96 - start);
+      patch(-31.4, -6, t, t + 9 / len, width + 4, slot, 1.1);
+      patch(4, 31.4, t, t + 9 / len, width + 4, slot, 1.1);
+    }
+    patch(-4.6, 2.6, start + 0.02, 0.96, width + 3, slot, 1);
+    for (let i = 0; i < ribs * 2; i++) {
+      const t = start + 0.03 + (i / (ribs * 2)) * (0.92 - start);
+      patch(31, 33.6, t, t + 4 / len, width - 6, slot, 0.7);
+      patch(-33.6, -31, t, t + 4 / len, width - 6, slot, 0.7);
+    }
   }
-  const e = at(1);
-  k.moved(new THREE.Matrix4().makeRotationZ(-e.a).setPosition(e.x, e.y, 0), (q) => {
-    q.side([[-35, 3, 2], [35, 3, 2], [34, -9, 3], [-38, -9, 3]], width + 6, { bevel: 2, slot: ribs ? 'body' : 'steel' });
+  if (style === 'steel') {
+    for (const [u, w] of [[-21, 5], [-4, 6], [14, 5]]) patch(u, u + w, 0.06, 0.95, width + 1.5, slot, 0.8);
+    for (let i = 0; i < 3; i++) {
+      const [hx, hy] = p(line[Math.round((0.5 + i * 0.16) * N)], 25);
+      for (const s of [1, -1]) k.pin(hx, hy, 1.5, s * 8, s * (width / 2 + 0.3), 'dark');
+    }
+  }
+  base((q) => {
+    if (style === 'steel') q.side([[-33, 2, 1], [33, 2, 1], [33, -2.6, 1], [-33, -2.6, 1]], width + 3, { slot: 'steel', bevel: 0.8 });
+    else {
+      q.side([[-36, 4, 3], [35, 4, 3], [35, -7, 3], [26, -10, 3], [-38, -10, 4]], width + 7, { bevel: 2.6 });
+      for (let i = 0; i < 4; i++) q.box(-28 + i * 14, -20 + i * 14, -10.6, -8, -10, 10, 'body', 1);
+      q.side([[8, 2, 2], [22, 2, 2], [22, -5, 2], [8, -5, 2]], width + 8.4, { slot: 'dark', bevel: 0.5 });
+    }
   });
 }
 
 export const magazines = {
   poly30: (k) => magazine(k, 190, 0.5),
   poly20: (k) => magazine(k, 132, 0.28),
-  steel30: (k) => magazine(k, 186, 0.46, { ribs: false, width: 21 }),
+  steel30: (k) => magazine(k, 186, 0.46, { style: 'steel', width: 21 }),
+  clear30: (k) => magazine(k, 186, 0.46, { style: 'clear', width: 23 }),
   drum(k) {
-    magazine(k, 74, 0, { ribs: false });
+    magazine(k, 74, 0, { style: 'steel' });
     const turn = new THREE.Matrix4().makeRotationY(PI / 2).setPosition(33, -142, 0);
     k.moved(turn, (q) => {
-      q.turn([[-32, 0], [-32, 48], [-27, 55], [27, 55], [32, 48], [32, 0]], { seg: 64 });
+      q.turn([[-32, 0], [-32, 48], [-27, 55], [27, 55], [32, 48], [32, 0]], { seg: 72 });
       for (const s of [-1, 1]) {
-        q.turn([[s * 31, 20], [s * 34, 22], [s * 34, 40], [s * 31, 42]], { seg: 48 });
-        q.tube(s > 0 ? 30 : -36, s > 0 ? 36 : -30, 12, { slot: 'steel' });
+        for (let i = 0; i < 12; i++) q.box(s * 33 - 2, s * 33 + 2, 18, 46, -2.6, 2.6, 'body', 1.2).rotateX((i / 12) * 2 * PI);
+        q.pipe(s * 33 - 2.5, s * 33 + 2.5, 18.5, 12);
+        q.tube(s > 0 ? 30 : -37, s > 0 ? 37 : -30, 11, { slot: 'steel' });
+        q.pipe(s * 32 - 2, s * 32 + 2, 50, 45);
       }
-      q.knurl(-25, 25, 55, 24, { size: 3 });
+      q.knurl(-25, 25, 54.6, 30, { size: 3 });
     });
   },
 };
 
 /* ---------- accessories: y = 0 is the rail face ---------- */
 
-const clamp = (k, x0, x1, slot = 'steel') => {
-  k.along([[-13, -7, 2], [13, -7, 2], [13, 4, 2], [-13, 4, 2]], x0, x1, { slot, holes: [[[-10.8, -6], [10.8, -6], [10.8, 0], [-10.8, 0]]] });
-  k.pin((x0 + x1) / 2, -2, 4.2, 12, 18, slot);
-};
+const at = (x, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
 
-const lensPair = (k, x0, x1, r, y, z = 0) => {
-  k.tube(x0, x0 + 1.2, r, { y, z, slot: 'lens' });
+/** Rail clamp: body, jaws under the rail lips and one cross bolt or lever. */
+function clamp(k, x0, x1, { slot = 'steel', lever: quick } = {}) {
+  k.along([[-13, -6.6, 2], [13, -6.6, 2], [13, 4, 2], [-13, 4, 2]], x0, x1, { slot, holes: [[[-10.8, -6], [10.8, -6], [10.8, 0], [-10.8, 0]]] });
+  const mid = (x0 + x1) / 2;
+  if (quick) {
+    k.pin(mid + 8, -1.5, 4.6, 12, 18, slot);
+    k.side([[mid - 20, -4.6, 2], [mid - 18, 1, 2], [mid + 11, 2.6, 3], [mid + 12, -5.2, 3]], 3.4, { z: 17, slot, bevel: 1 });
+  } else {
+    k.pin(mid, -2, 5, 12, 16.5, slot);
+    k.box(mid - 3.6, mid + 3.6, -2.7, -1.3, 16, 16.9, 'dark', 0.2);
+  }
+  k.pin(mid, -2, 3.4, -16, -12, slot);
+}
+
+const lensPair = (k, x0, x1, r, y, z = 0, front = 'amber') => {
+  k.tube(x0, x0 + 1.2, r, { y, z, slot: front });
   k.tube(x1 - 1.2, x1, r, { y, z, slot: 'lens' });
 };
 
-function holo(k, at = 0) {
-  k.moved(new THREE.Matrix4().makeTranslation(at, 0, 0), (q) => {
-    clamp(q, -38, 40);
-    q.side([[-46, 3, 2], [-48, 20, 6], [-34, 27, 4], [46, 27, 4], [50, 20, 4], [48, 3, 2]], 38, { bevel: 3 });
-    const hood = [[-23, 24, 2], [23, 24, 2], [23, 62, 9], [-23, 62, 9]];
-    q.along(hood, -18, 34, { bevel: 2, holes: [[[-17.5, 30, 2], [17.5, 30, 2], [17.5, 56.5, 6], [-17.5, 56.5, 6]]] });
-    q.box(-10, -8.6, 29, 57, -18, 18, 'lens', 0.4);
-    q.box(27, 28.4, 29, 57, -18, 18, 'lens', 0.4);
-    q.side([[-30, 26, 2], [-18, 44, 3], [-12, 44], [-12, 26]], 40, { bevel: 2 });
-    q.pin(-32, 15, 8, 17, 21.5, 'steel');
-    q.pin(38, 15, 3.4, 17, 21, 'rubber');
-    q.pin(28, 15, 3.4, 17, 21, 'rubber');
-    q.box(8.6, 9.4, 42.4, 43.6, -0.6, 0.6, 'red', 0.2);
-  });
+/** Coin-edged knob facing sideways. */
+function sideKnob(k, x, y, r, z0, z1, slot = 'body') {
+  k.pin(x, y, r, z0, z1, slot);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * PI * 2;
+    k.pin(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.9, z0 + Math.sign(z1) * 1.4, z1, slot);
+  }
+  k.box(x - r * 0.62, x + r * 0.62, y - 0.8, y + 0.8, Math.min(z1, z1 + Math.sign(z1) * 0.5), Math.max(z1, z1 + Math.sign(z1) * 0.5), 'dark', 0.2);
 }
 
-function turret(k, x, y, r = 11) {
-  k.post(x, 0, r, y, y + 16);
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * PI * 2;
-    k.box(x + Math.cos(a) * r - 0.8, x + Math.cos(a) * r + 0.8, y + 4, y + 15, Math.sin(a) * r - 0.8, Math.sin(a) * r + 0.8, 'body', 0.3);
+/** Small caution plate: yellow with a black mark. Sits on the left side. */
+function caution(k, x, y, z, w = 13, h = 8) {
+  k.box(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + 0.5, 'label', 0.2);
+  k.side([[x - w * 0.34, y - h * 0.28], [x - w * 0.08, y - h * 0.28], [x - w * 0.21, y + h * 0.3]], 0.5, { z: z + 0.6, slot: 'dark', bevel: 0 });
+  for (let i = 0; i < 3; i++) k.box(x + w * 0.04, x + w * 0.42, y - h * 0.26 + i * h * 0.22, y - h * 0.18 + i * h * 0.22, z + 0.4, z + 0.75, 'dark', 0.05);
+}
+
+/** Etched-looking lines of text, too small to read on purpose. */
+const etched = (k, x, y, z, w, rows = 2) => {
+  for (let i = 0; i < rows; i++) k.box(x, x + w * (i % 2 ? 0.66 : 1), y - i * 2.4, y - i * 2.4 + 0.9, z, z + 0.25, 'white', 0.05);
+};
+
+function holo(k) {
+  clamp(k, -34, 36, { lever: true });
+  // base: nose block, long deck, button shelf at the back
+  k.side([[-47, 4, 3], [-49, 15, 5], [-42, 25, 5], [-20, 28, 4], [44, 28, 4], [50, 22, 4], [49, 4, 3]], 34, { bevel: 3 });
+  k.side([[-44, 3, 2], [-44, 13, 3], [46, 13, 3], [46, 3, 2]], 43, { bevel: 2.4 });
+  // battery tube across the nose
+  k.pin(-38, 15, 9.4, -21, 21, 'body');
+  sideKnob(k, -38, 15, 8.4, 20, 24.5, 'body');
+  // hood: open frame around the glass, with bolted cheeks
+  const outer = [[-23.5, 24, 2], [23.5, 24, 2], [23.5, 59, 6], [17, 65, 4], [-17, 65, 4], [-23.5, 59, 6]];
+  k.along(outer, -16, 36, { bevel: 1.6, holes: [[[-18, 30, 2], [18, 30, 2], [18, 56, 5], [13.5, 60, 4], [-13.5, 60, 4], [-18, 56, 5]]] });
+  for (const s of [1, -1]) {
+    k.side([[-18, 24, 2], [-28, 27, 3], [-16, 48, 4], [-12, 48, 2], [-12, 24, 2]], 5, { z: s * 20.5, bevel: 1.4 });
+    k.side([[-9, 30, 3], [-9, 55, 4], [28, 55, 4], [28, 30, 3]], 1.4, { z: s * 23.6, bevel: 0.6, holes: [[[-4, 35, 3], [-4, 50, 3], [23, 50, 3], [23, 35, 3]]] });
+    k.bolt(31, 33, s * 23, 2);
+    k.bolt(31, 54, s * 23, 2);
   }
+  k.box(-9, -7.8, 29, 60, -18, 18, 'amber', 0.3);
+  k.box(28, 29.2, 29, 60, -18, 18, 'lens', 0.3);
+  k.box(9.4, 10, 43.6, 44.4, -0.4, 0.4, 'red', 0.1);
+  for (const x of [26, 38]) k.side([[x - 4.4, 16, 2], [x - 4.4, 24, 2], [x + 4.4, 24, 2], [x + 4.4, 16, 2]], 3, { z: 18.2, slot: 'rubber', bevel: 1 });
+  caution(k, 4, 19.4, 17, 14, 8);
+  etched(k, -20, 9.6, 21.4, 22);
+  k.pin(10, 8, 2.6, -22.6, -20, 'steel');
+  k.pin(22, 8, 2.6, -22.6, -20, 'steel');
+}
+
+function magnifier(k, flip = true) {
+  clamp(k, -15, 15, { lever: true });
+  if (flip) {
+    k.side([[-13, 3, 2], [-13, 12, 3], [13, 12, 3], [13, 3, 2]], 26, { slot: 'steel', bevel: 1.6 });
+    k.tube(-15, 15, 4.4, { y: 12, z: -12, slot: 'steel' });
+    k.side([[-9, 10, 2], [-9, 28], [9, 28], [9, 10, 2]], 12, { slot: 'steel', bevel: 2 });
+  }
+  k.turn([[-38, 15], [-38, 19], [-35, 20], [-20, 20], [-15, 17.6], [14, 17.6], [18, 20], [40, 20], [42, 18], [42, 14]], { y: 44, seg: 56 });
+  k.knurl(20, 36, 19.8, 30, { y: 44, slot: 'rubber', size: 1.8 });
+  for (const x of [-10, 10]) k.turn([[x - 4, 17], [x - 4, 19], [x + 4, 19], [x + 4, 17]], { y: 44, slot: 'steel', seg: 48 });
+  lensPair(k, -36.6, 40, 15.2, 44);
+  k.post(0, 0, 6, 60, 66, 'steel');
+  sideKnob(k, 0, 44, 6, 17, 21, 'steel');
+}
+
+function turret(k, x, y, r = 11, h = 15) {
+  k.post(x, 0, r + 1.6, y - 2, y + 2);
+  k.post(x, 0, r, y + 2, y + h, 'body', r - 0.5);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * PI * 2;
+    k.box(x + Math.cos(a) * r - 0.7, x + Math.cos(a) * r + 0.7, y + 5, y + h - 1, Math.sin(a) * r - 0.7, Math.sin(a) * r + 0.7, 'body', 0.3);
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = PI / 2 - 0.9 + i * 0.3;
+    k.box(x + Math.cos(a) * (r + 1.7) - 0.25, x + Math.cos(a) * (r + 1.7) + 0.25, y - 1, y + 1, Math.sin(a) * (r + 1.7) - 0.25, Math.sin(a) * (r + 1.7) + 0.25, 'white', 0.05);
+  }
+}
+
+/** Tall skeleton riser for small sights. */
+function riser(k, top, half = 15) {
+  clamp(k, -20, 20, { lever: true });
+  k.side([[-20, 3, 2], [-15, top, 3], [15, top, 3], [20, 3, 2]], half * 2, {
+    bevel: 2, slot: 'steel', holes: [[[-12, 7, 2], [-8.5, top - 5, 2], [8.5, top - 5, 2], [12, 7, 2]]],
+  });
 }
 
 export const optics = {
   dot(k) {
-    clamp(k, -20, 20);
-    k.side([[-18, 2], [-14, 22, 4], [14, 22, 4], [18, 2]], 18);
-    k.pipe(-34, 34, 17.5, 14.5, { y: 38 });
-    k.pipe(-37, -24, 19, 14.5, { y: 38 });
-    k.pipe(26, 37, 19, 14.5, { y: 38 });
-    lensPair(k, -31, 31, 14.6, 38);
-    k.post(4, 0, 8, 53, 62);
-    k.pin(4, 38, 9, 16, 27, 'body');
-    k.pin(4, 38, 6, 26, 28.4, 'steel');
+    clamp(k, -22, 20);
+    k.side([[-20, 3, 2], [-13, 23, 4], [13, 23, 4], [18, 3, 2]], 20, { slot: 'steel', bevel: 2.4 });
+    for (const x of [-12, 12]) {
+      k.turn([[x - 5, 16], [x - 5, 20.4], [x + 5, 20.4], [x + 5, 16]], { y: 39, slot: 'steel', seg: 48 });
+      for (const s of [1, -1]) k.bolt(x, 39, s * 20.2, 2);
+    }
+    k.turn([[-40, 14.6], [-40, 19], [-38, 20], [-27, 20], [-24, 17.6], [24, 17.6], [27, 20], [38, 20], [40, 19], [40, 14.6], [-39.9, 14.6]], { y: 39, seg: 56 });
+    for (const x of [-33, 31]) k.knurl(x - 2, x + 4, 19.8, 30, { y: 39, size: 1.1 });
+    lensPair(k, -36, 36, 14.8, 39);
+    // battery box and brightness knob on the right, caps above
+    k.side([[-9, 42, 3], [-9, 58, 5], [9, 58, 5], [9, 42, 3]], 18, { z: -12, bevel: 3 });
+    k.moved(at(0, 50, 0), (q) => sideKnob(q, 0, 0, 8.6, -20, -27, 'body'));
+    k.post(2, 3, 6.4, 55, 62);
+    k.post(2, 3, 4.6, 61, 63.4, 'steel');
   },
   reflex(k) {
-    clamp(k, -18, 20);
-    k.side([[-24, 3, 2], [-26, 13, 3], [26, 13, 3], [24, 3, 2]], 28, { bevel: 2 });
-    k.along([[-16, 10, 2], [16, 10, 2], [16, 42, 10], [-16, 42, 10]], -22, -13, { bevel: 1.5, holes: [[[-12.5, 14, 2], [12.5, 14, 2], [12.5, 38.5, 8], [-12.5, 38.5, 8]]] });
-    k.box(-18.5, -17, 13, 39, -12.8, 12.8, 'lens', 0.4);
-    k.side([[-18, 12], [-16, 30, 4], [0, 14, 8], [14, 12]], 32, { bevel: 1.4, holes: [[[-13, 14], [-12, 22, 2], [-5, 14]]] });
-    k.pin(14, 8, 3, 13, 15.6, 'rubber');
+    clamp(k, -20, 22);
+    k.side([[-27, 3, 2], [-28, 13, 4], [-20, 16, 3], [24, 15, 4], [28, 10, 3], [26, 3, 2]], 29, { bevel: 2.6 });
+    const win = (o, y0, y1) => [[-o, y0, 3], [o, y0, 3], [o + 1, y1 - 8, 5], [o - 5, y1, 6], [5 - o, y1, 6], [-o - 1, y1 - 8, 5]];
+    k.along(win(16, 12, 44), -22, -14, { bevel: 1.8, holes: [win(12.6, 16, 40.6)] });
+    for (const s of [1, -1]) {
+      k.side([[-18, 13, 2], [-16, 34, 4], [-11, 31, 4], [2, 16, 8], [16, 13, 2]], 3.4, { z: s * 14.6, bevel: 1.2 });
+      k.bolt(-18, 9, s * 14.4, 2);
+      k.side([[6, 6, 2], [6, 12, 2], [16, 12, 2], [16, 6, 2]], 2.6, { z: s * 14.6, slot: 'rubber', bevel: 0.9 });
+    }
+    k.box(-18.6, -17.4, 15, 41, -13, 13, 'amber', 0.3);
+    k.post(2, 0, 6, 14, 16.4, 'steel');
+    k.box(-2, 6, 16.2, 16.8, -0.7, 0.7, 'dark', 0.1);
+    k.box(18, 22, 14, 17, -3, 3, 'lamp', 0.6);
   },
-  holo: (k) => holo(k),
+  holo: (k) => k.moved(at(0), holo),
   holomag(k) {
-    holo(k, -30);
-    k.moved(new THREE.Matrix4().makeTranslation(62, 0, 0), (q) => {
-      clamp(q, -14, 14);
-      q.side([[-12, 2], [-12, 24], [12, 24], [12, 2]], 16);
-      q.turn([[-36, 15], [-36, 19], [-20, 19], [-14, 17], [16, 17], [20, 20], [38, 20], [38, 15]], { y: 43 });
-      q.knurl(22, 35, 20, 26, { y: 43, slot: 'rubber' });
-      lensPair(q, -35, 37, 15.2, 43);
-      q.post(0, 0, 6, 56, 64, 'steel');
-    });
+    k.moved(at(-30), holo);
+    k.moved(at(66), (q) => magnifier(q));
   },
   prism(k) {
-    clamp(k, -30, 32);
-    k.side([[-44, 14, 4], [-40, 56, 8], [-10, 56, 6], [2, 50, 4], [40, 50, 5], [44, 22, 5], [30, 3], [-28, 3]], 36, { bevel: 5 });
-    k.pipe(-56, -36, 21, 16, { y: 35 });
-    k.pipe(38, 62, 17.5, 12, { y: 37 });
-    k.knurl(48, 58, 17.4, 24, { y: 37, slot: 'rubber' });
-    k.tube(-50, -48, 16.2, { y: 35, slot: 'lens' });
-    k.tube(57, 59, 12.2, { y: 37, slot: 'lens' });
-    k.post(-18, 0, 9, 54, 62);
-    k.rail(0, 40, 57);
-    k.pin(-16, 32, 9, 16, 24, 'steel');
+    // tapered housing with a light pipe along the top
+    clamp(k, -28, 30);
+    k.side([[-30, 3, 2], [-26, 16, 4], [26, 16, 4], [30, 3, 2]], 18, { slot: 'steel', bevel: 2.4 });
+    k.loft([
+      [-62, 37, 90, 20, 20, 19, 3], [-54, 37, 90, 22, 22, 21, 3], [-30, 37, 90, 22, 23, 20.5, 3.2], [-8, 38, 90, 21, 21, 18.5, 3.4],
+      [18, 38, 90, 20, 18, 17, 3.6], [36, 38, 90, 17, 16.5, 15.5, 3.2], [50, 38, 90, 15.5, 15.5, 15, 2.4],
+    ], { steps: 8 });
+    k.pipe(-68, -58, 21.5, 17, { y: 37 });
+    k.pipe(48, 66, 16.6, 11.4, { y: 38, slot: 'rubber' });
+    k.knurl(52, 62, 16.4, 24, { y: 38, slot: 'rubber' });
+    k.tube(-65, -63, 17.2, { y: 37, slot: 'amber' });
+    k.tube(62, 64, 11.6, { y: 38, slot: 'lens' });
+    k.side([[-46, 56, 3], [-44, 63, 3], [14, 60, 3], [20, 54, 3]], 11, { bevel: 2 });
+    k.tube(-40, 12, 1.5, { y: 62.4, slot: 'red', seg: 16 }).applyMatrix4(rotZ(-3, -14, 62.6));
+    k.post(30, 0, 7, 52, 60);
+    k.moved(at(30, 38, 0), (q) => sideKnob(q, 0, 0, 7, 14, 21, 'body'));
+    etched(k, -40, 33, 20.2, 20, 3);
+    for (const x of [-18, 18]) k.bolt(x, 10, 9, 2.4);
   },
   scope(k) {
-    for (const x of [-48, 34]) {
-      k.side([[x - 10, 18], [x - 10, 60, 8], [x + 10, 60, 8], [x + 10, 18]], 42, { bevel: 2.5, slot: 'steel' });
-      for (const z of [-17, 17]) k.pin(x, 40, 2.4, z, z * 1.32, 'bolt');
+    // one-piece cantilever mount
+    clamp(k, -58, 46, { lever: true });
+    k.side([[-66, 4, 2], [-74, 15, 4], [-70, 22, 4], [42, 22, 4], [50, 12, 4], [50, 4, 2]], 20, {
+      slot: 'steel', bevel: 2.4, holes: [[[-50, 9, 3], [-50, 17, 3], [-20, 17, 3], [-20, 9, 3]], [[-10, 9, 3], [-10, 17, 3], [20, 17, 3], [20, 9, 3]]],
+    });
+    for (const x of [-58, 32]) {
+      k.side([[x - 11, 18], [x - 11, 42], [x + 11, 42], [x + 11, 18]], 26, { slot: 'steel', bevel: 2 });
+      k.turn([[x - 10, 15], [x - 10, 20], [x + 10, 20], [x + 10, 15]], { y: 42, slot: 'steel', seg: 56 });
+      for (const s of [1, -1]) {
+        k.box(x - 10.5, x + 10.5, 36.5, 47.5, s > 0 ? 16 : -25, s > 0 ? 25 : -16, 'steel', 1.4);
+        k.box(x - 10.6, x + 10.6, 41.7, 42.3, s > 0 ? 24 : -25.2, s > 0 ? 25.2 : -24, 'dark', 0.1);
+        for (const dx of [-5.5, 5.5]) k.post(x + dx, s * 21.5, 2.3, 47, 49, 'bolt');
+      }
     }
-    k.side([[-64, 3, 2], [-64, 10], [-58, 24, 4], [46, 24, 4], [50, 10], [50, 3, 2]], 22, { slot: 'steel' });
-    clamp(k, -58, 46);
-    k.turn([[-128, 16], [-128, 21], [-122, 22], [-98, 22], [-78, 15.5], [62, 15.5], [70, 19], [92, 19], [94, 21.5], [126, 21.5], [130, 19], [130, 15]], { y: 40 });
-    k.knurl(72, 88, 19, 26, { y: 40 });
-    k.box(74, 86, 58, 68, -2, 2, 'body', 1.5);
-    k.tube(-124, -122, 18.5, { y: 40, slot: 'lens' });
-    k.tube(125, 127, 17, { y: 40, slot: 'lens' });
-    k.tube(-20, 12, 18.5, { y: 40 });
-    turret(k, -4, 56);
-    k.moved(new THREE.Matrix4().makeTranslation(0, 40, 0).multiply(new THREE.Matrix4().makeRotationX(-PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -40, 0)), (q) => turret(q, -4, 56));
-    k.pin(-4, 40, 9, 16, 30, 'body');
+    k.turn([[-136, 15], [-136, 20], [-134, 21], [-108, 21], [-92, 15.4], [58, 15.4], [66, 19], [88, 19], [92, 21.5], [122, 21.5], [128, 20], [128, 14]], { y: 42, seg: 64 });
+    k.turn([[-120, 20], [-119, 21.8], [-116, 21.8], [-115, 20]], { y: 42, seg: 64 });
+    k.knurl(68, 86, 19, 32, { y: 42, size: 1.3 });
+    k.side([[72, 60, 2], [74, 72, 3], [80, 72, 3], [82, 60, 2]], 5, { bevel: 1.6 });
+    k.knurl(112, 124, 21.4, 40, { y: 42, size: 1 });
+    k.tube(-132, -130, 18.4, { y: 42, slot: 'amber' });
+    k.tube(123, 125, 17, { y: 42, slot: 'lens' });
+    k.loft([[-30, 42, 90, 15, 15, 15, 2.4], [-22, 42, 90, 19, 19, 19, 3], [6, 42, 90, 19, 19, 19, 3], [14, 42, 90, 15, 15, 15, 2.4]]);
+    turret(k, -8, 61);
+    const spin = (a) => at(0, 42, 0).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(at(0, -42, 0));
+    k.moved(spin(-PI / 2), (q) => turret(q, -8, 61));
+    k.moved(spin(PI / 2), (q) => turret(q, -8, 61, 12, 10));
+  },
+  micro(k) {
+    riser(k, 26);
+    k.side([[-17, 25, 3], [-17, 31, 3], [17, 31, 3], [17, 25, 3]], 30, { bevel: 2 });
+    k.turn([[-32, 12], [-32, 15.4], [-30, 16], [28, 16], [30, 15.4], [30, 12], [-31.9, 12]], { y: 44, seg: 56 });
+    k.side([[-14, 28, 3], [-14, 40], [14, 40], [14, 28, 3]], 24, { bevel: 3 });
+    for (const x of [-27, 24]) k.turn([[x - 3, 15], [x - 2, 17], [x + 2, 17], [x + 3, 15]], { y: 44, seg: 56 });
+    lensPair(k, -29, 28, 12.2, 44);
+    k.pin(2, 44, 10, -24, -13, 'body');
+    k.moved(at(2, 44, 0), (q) => sideKnob(q, 0, 0, 8.4, -23, -28, 'body'));
+    k.post(-4, 0, 5.4, 58, 63);
+    k.post(-4, 0, 3.8, 62.6, 63.8, 'steel');
+    k.pin(-4, 44, 5, 14, 19, 'body');
   },
 };
 
 // Built on the left side: z = 0 is the mounting face, the body grows to +Z.
+const railFoot = (k, x0, x1, top = 9) => {
+  k.box(x0, x1, -13, 13, -5, 4, 'steel', 1.6);
+  k.box(x0 + 2, x1 - 2, -8, 8, 2, top, 'steel', 2);
+  k.moved(new THREE.Matrix4().makeRotationX(-PI / 2), (q) => q.pin((x0 + x1) / 2, 0, 4, 12, 17, 'steel'));
+};
+
+/** Polished bowl with a bright emitter, seen through the front glass. */
+function reflector(k, x, r, z, depth = 14) {
+  k.turn([[x + 1, r], [x + depth * 0.5, r * 0.78], [x + depth, r * 0.3]], { z, slot: 'bolt', seg: 48 });
+  k.tube(x + depth - 1, x + depth + 1, r * 0.34, { z, slot: 'lamp' });
+  k.tube(x, x + 0.8, r, { z, slot: 'lens' });
+}
+
 export const lights = {
   tube(k) {
-    k.box(-16, 16, -7, 7, 0, 9, 'steel', 2);
-    k.turn([[-66, 13], [-66, 17.5], [-60, 18], [-40, 18], [-30, 13], [42, 13], [45, 14.5], [60, 14.5], [62, 12], [62, 0]], { z: 22 });
-    k.tube(-63, -61, 14.6, { z: 22, slot: 'lamp' });
-    k.knurl(-26, 34, 13, 18, { z: 22, size: 1.3 });
-    k.pipe(47, 58, 15.4, 8, { z: 22, slot: 'rubber' });
-    k.pipe(-8, 8, 16, 10, { z: 22, slot: 'steel' });
+    railFoot(k, -18, 14, 12);
+    // head with crenellated bezel and cooling fins
+    k.turn([[-74, 15], [-74, 18.4], [-72, 19], [-52, 19], [-46, 16.4], [-36, 14], [-30, 12.6]], { z: 24, seg: 56 });
+    for (let i = 0; i < 6; i++) k.box(-78, -71, 14.8, 18.6, -4.4, 4.4, 'body', 1).rotateX((i / 6) * 2 * PI).translate(0, 0, 24);
+    for (const x of [-50, -46, -42]) k.turn([[x, 13], [x + 0.6, 17.4], [x + 2, 17.4], [x + 2.6, 13]], { z: 24, seg: 48 });
+    reflector(k, -71, 15.2, 24);
+    k.tube(-32, 46, 12.6, { z: 24 });
+    k.knurl(-6, 34, 12.5, 22, { z: 24, size: 1.1 });
+    k.pipe(-16, 12, 14.6, 10, { z: 24, slot: 'steel' });
+    for (const x of [-9, 5]) k.moved(at(x, 0, 24), (q) => q.bolt(0, 0, 14, 2.2));
+    // tail cap and pressure-pad lead
+    k.turn([[44, 12], [46, 14.4], [62, 14.4], [64, 12.6], [64, 0]], { z: 24, seg: 48 });
+    k.knurl(48, 60, 14.2, 28, { z: 24, size: 1.2 });
+    k.turn([[63, 8.6], [66, 8], [68, 5], [68.4, 0]], { z: 24, slot: 'rubber' });
   },
   compact(k) {
-    k.box(-20, 22, -8, 8, 0, 8, 'steel', 2);
-    k.side([[-24, -14, 4], [-28, 14, 4], [26, 12, 5], [30, -10, 5]], 22, { z: 18, bevel: 4 });
-    k.pipe(-42, -24, 16, 12, { z: 18 });
-    k.tube(-39, -37, 12.4, { z: 18, slot: 'lamp' });
-    k.box(28, 38, -8, 8, 10, 26, 'rubber', 3);
+    railFoot(k, -18, 22, 10);
+    k.side([[-22, -15, 4], [-24, 15, 4], [10, 14, 5], [30, 8, 6], [30, -8, 6], [10, -14, 5]], 22, { z: 19, bevel: 4 });
+    k.turn([[-50, 14], [-50, 17.4], [-48, 18], [-28, 18], [-22, 15.6], [-18, 14]], { z: 19, seg: 56 });
+    for (const x of [-41, -36, -31]) k.turn([[x, 17], [x + 0.6, 19.2], [x + 2, 19.2], [x + 2.6, 17]], { z: 19, seg: 48 });
+    reflector(k, -48, 14.2, 19);
+    for (const s of [1, -1]) {
+      k.side([[26, s > 0 ? 1 : -11, 2], [26, s > 0 ? 11 : -1, 2], [38, s > 0 ? 9 : -2, 3], [38, s > 0 ? 2 : -9, 3]], 14, { z: 19, slot: 'rubber', bevel: 1.6 });
+      k.moved(at(0, 0, 29), (q) => q.bolt(s * 14 - 4, 9, 1, 1.9));
+    }
+    etched(k, -12, 2, 29.8, 18);
+  },
+  dual(k) {
+    railFoot(k, -20, 20, 10);
+    k.side([[-40, -19, 5], [-42, 19, 5], [34, 19, 5], [40, 10, 5], [40, -10, 5], [34, -19, 5]], 25, { z: 20, bevel: 4 });
+    k.moved(at(0, 7, 0), (q) => {
+      q.turn([[-58, 9], [-58, 11.8], [-56, 12.4], [-38, 12.4]], { z: 20, seg: 48 });
+      reflector(q, -56, 9.6, 20, 10);
+    });
+    k.moved(at(0, -11, 0), (q) => {
+      q.pipe(-52, -38, 6.6, 4.4, { z: 20 });
+      q.tube(-49, -47, 4.6, { z: 20, slot: 'red' });
+    });
+    for (let i = 0; i < 5; i++) k.side([[-18 + i * 8, -10, 1], [-14 + i * 8, 10, 1], [-10 + i * 8, 10, 1], [-14 + i * 8, -10, 1]], 1.6, { z: 32.6, bevel: 0.5 });
+    k.box(24, 35, -12, 12, 30, 34, 'rubber', 2);
+    caution(k, -27, -9, 32.2, 11, 7);
   },
 };
 
 export const lasers = {
   box(k) {
-    k.box(-44, 44, -12, 12, 0, 8, 'steel', 2);
-    k.box(-58, 56, -26, 26, 6, 30, 'body', 4);
-    for (const y of [-16, 0, 16]) {
-      k.pipe(-64, -54, 7.4, 5, { y, z: 18 });
-      k.tube(-60, -58, 5.2, { y, z: 18, slot: y ? 'lens' : 'red' });
+    railFoot(k, -34, 34, 8);
+    // stepped case: wide body, tapered tail
+    k.side([[-46, -29, 4], [-46, 29, 4], [30, 29, 6], [46, 20, 5], [46, -20, 5], [30, -29, 6]], 24, { z: 18, bevel: 3 });
+    k.side([[-40, -24, 4], [-40, 24, 4], [26, 24, 5], [34, 14, 4], [34, -14, 4], [26, -24, 5]], 5, { z: 30, bevel: 2 });
+    // twin emitter block on one side, battery tube on the other
+    k.side([[-60, 2, 4], [-60, 28, 4], [-44, 28, 3], [-44, 2, 3]], 21, { z: 17.5, bevel: 3 });
+    for (const y of [9, 21]) {
+      k.pipe(-63.5, -58, 5, 3.4, { y, z: 18 });
+      k.tube(-61, -60, 3.6, { y, z: 18, slot: y === 9 ? 'lens' : 'red' });
     }
-    k.box(-30, 10, -20, 20, 29, 32, 'body', 1.4);
-    k.box(24, 46, -9, 9, 29, 33, 'rubber', 1.8);
-    k.pipe(54, 64, 8, 4, { y: -12, z: 18, slot: 'steel' });
+    k.turn([[-74, 4], [-74, 9.4], [-72, 11], [-58, 11], [-56, 12.4], [-44, 12.4]], { y: -16, z: 17, seg: 48 });
+    k.knurl(-71, -59, 10.8, 24, { y: -16, z: 17, size: 1.3 });
+    k.box(-74.6, -73.6, -17, -15, 10, 24, 'dark', 0.2);
+    k.tube(-44, 40, 12, { y: -16, z: 18 });
+    // mode dial, fire button, screws, adjusters
+    k.moved(at(18, 8, 31), (q) => {
+      q.pin(0, 0, 8, 0, 4.4, 'body');
+      q.side([[-7, -1.6, 1], [-7, 1.6, 1], [7, 1.6, 1], [7, -1.6, 1]], 3, { z: 5.4, bevel: 0.8 });
+    });
+    k.moved(at(18, -12, 31), (q) => q.pin(0, 0, 5, 0, 3, 'rubber'));
+    for (const [x, y] of [[-36, 20], [-36, -20], [28, 19], [28, -19]]) k.pin(x, y, 1.9, 31.5, 33, 'bolt');
+    for (const x of [-30, -16]) k.moved(new THREE.Matrix4().makeRotationX(-PI / 2).setPosition(x, 0, 18), (q) => q.pin(0, 0, 3.2, 28, 31.6, 'steel'));
+    caution(k, -20, 11, 32.2, 18, 10);
+    etched(k, -28, -6, 32.4, 24, 4);
+    k.moved(at(46, 12, 17), (q) => q.tube(-2, 9, 5.4, { slot: 'steel' }));
   },
   slim(k) {
-    k.box(-30, 30, -10, 10, 0, 7, 'steel', 2);
-    k.side([[-40, -12, 4], [-40, 12, 4], [34, 12, 5], [42, 0, 4], [34, -12, 5]], 18, { z: 14, bevel: 3 });
-    k.pipe(-45, -38, 6.5, 4, { y: 0, z: 14 });
-    k.tube(-43, -41, 4.2, { z: 14, slot: 'red' });
-    k.box(0, 20, -6, 6, 22, 25, 'rubber', 1.4);
+    railFoot(k, -26, 26, 7);
+    k.side([[-40, -15, 5], [-40, 15, 5], [30, 15, 6], [42, 6, 5], [42, -6, 5], [30, -15, 6]], 19, { z: 15, bevel: 3.4 });
+    for (const y of [-7, 7]) {
+      k.pipe(-46, -38, 6, 4, { y, z: 15 });
+      k.tube(-44, -42.6, 4.2, { y, z: 15, slot: y > 0 ? 'red' : 'lens' });
+    }
+    for (let i = 0; i < 4; i++) k.side([[-28 + i * 6, -9, 1], [-25 + i * 6, 9, 1], [-22 + i * 6, 9, 1], [-25 + i * 6, -9, 1]], 1.4, { z: 24.8, bevel: 0.4 });
+    k.box(8, 26, -7, 7, 23.5, 27, 'rubber', 1.8);
+    k.pin(33, 0, 4, 23, 25.6, 'steel');
+    caution(k, 1, -11.4, 24.3, 9, 4.6);
   },
 };
 
 // y = 0 is the underside of the handguard, bodies hang down.
-const foot = (k, x0, x1) => k.box(x0, x1, -8, 1, -10, 10, 'steel', 1.6);
+function foot(k, x0, x1) {
+  k.box(x0, x1, -6, 1.5, -10, 10, 'steel', 1.6);
+  const mid = (x0 + x1) / 2;
+  for (const x of [mid - (x1 - x0) * 0.28, mid + (x1 - x0) * 0.28]) k.bolt(x, -2.4, 9.6, 2);
+}
 
 export const foregrips = {
-  vertical(k) {
-    foot(k, -20, 20);
-    k.side([[-22, -5, 3], [22, -5, 3], [16, -22, 8], [17, -94, 5], [12, -100, 4], [-12, -100, 4], [-17, -94, 5], [-16, -22, 8]], 28, { bevel: 7 });
-    for (let i = 0; i < 6; i++) k.box(-17.4, 17.4, -34 - i * 10, -30 - i * 10, -14.6, 14.6, 'body', 1.6);
-  },
   angled(k) {
-    foot(k, -48, 44);
-    k.side(
-      [[-58, -4, 3], [54, -4, 3], [56, -14, 4], [44, -50, 6], [34, -54, 5], [24, -50, 6], [-52, -17, 8]],
-      25,
-      { bevel: 5, holes: [[[4, -16, 3], [40, -14, 4], [34, -40, 5]]] },
-    );
+    foot(k, -50, 48);
+    // ramp with a palm swell and a thumb shelf at the back
+    k.loft([
+      [-64, -8, 78, 4, 4, 9, 3], [-50, -12, 78, 8, 9, 13, 3.2], [-22, -18, 76, 14, 14, 14.5, 3], [8, -25, 74, 21, 20, 15, 2.8],
+      [30, -30, 80, 26, 25, 14.5, 3], [44, -28, 92, 24, 23, 13, 3.2], [52, -20, 100, 14, 15, 11, 3.2],
+    ], { steps: 8 });
+    for (const s of [1, -1]) {
+      k.side([[-38, -13, 4], [-36, -9, 3], [34, -11, 4], [33, -42, 8], [22, -42, 8]], 2, { z: s * 14.6, slot: 'stipple', bevel: 0.8 });
+    }
+    for (let i = 0; i < 7; i++) k.box(-34 + i * 8, -30 + i * 8, -22.5 - i * 3.1, -18 - i * 3.1, -11, 11, 'body', 1.4);
+  },
+  vertical(k) {
+    foot(k, -22, 22);
+    const p = [
+      [0, -5, 0, 24, 24, 14, 4], [0, -13, 0, 20, 20, 14, 3.2], [0, -26, 0, 17, 17.5, 14, 2.8], [0, -48, 0, 18.5, 19, 15, 2.7],
+      [0, -72, 0, 18, 18, 15, 2.7], [0, -92, 0, 18.5, 18.5, 15, 3], [0, -100, 0, 17, 17, 13.5, 3.4],
+    ];
+    k.loft(p);
+    k.patch(p, { t0: 0.3, t1: 0.9, arcs: [[36, 144], [216, 324]] });
+    for (const c of [0, 180]) for (let i = 0; i < 13; i++) k.patch(p, { t0: 0.3 + i * 0.046, t1: 0.325 + i * 0.046, arcs: [[c - 30, c + 30]], slot: 'body', rows: 3, cols: 10, grow: 0.9 });
   },
   stubby(k) {
-    foot(k, -18, 18);
-    k.side([[-24, -5, 3], [20, -5, 3], [17, -24, 8], [24, -58, 5], [18, -64, 4], [-8, -62, 5], [-13, -26, 10]], 27, { bevel: 6 });
-    for (let i = 0; i < 3; i++) k.side([[-10 + i * 1.4, -28 - i * 9], [20 + i * 1.4, -28 - i * 9], [20 + i * 1.4, -32 - i * 9], [-10 + i * 1.4, -32 - i * 9]], 29, { bevel: 1 });
+    foot(k, -24, 22);
+    const p = [
+      [-2, -5, 0, 28, 24, 14, 4], [0, -12, 4, 22, 20, 14, 3.2], [3, -24, 10, 17, 18, 14.4, 2.8], [8, -42, 12, 17, 18, 15, 2.7],
+      [13, -60, 12, 18, 18, 14.8, 2.8], [16, -72, 8, 18, 18, 14, 3.2],
+    ];
+    k.loft(p);
+    k.patch(p, { t0: 0.3, t1: 0.93, arcs: [[26, 154], [206, 334]], cols: 26 });
+  },
+  boxy(k) {
+    foot(k, -22, 22);
+    const p = [[0, -5, 0, 24, 24, 14, 5], [0, -14, 0, 21, 22, 14, 4.4], [0, -40, 0, 20, 21, 14.6, 4], [0, -66, 0, 21, 21, 14.6, 4.4], [0, -73, 0, 20, 20, 13.6, 4.6]];
+    k.loft(p);
+    for (const s of [1, -1]) {
+      k.side([[-6, -16, 3], [18, -16, 4], [18, -64, 5], [4, -64, 4], [-6, -50, 4]], 2.2, { z: s * 14.6, slot: 'stipple', bevel: 0.8 });
+      for (let i = 0; i < 9; i++) k.side([[-19, -18 - i * 5, 1], [-9, -18 - i * 5, 1], [-9, -20.6 - i * 5, 1], [-19, -20.6 - i * 5, 1]], 2.2, { z: s * 14.2, bevel: 0.8 });
+    }
+    for (let i = 0; i < 9; i++) k.box(-21.6, -18, -20.8 - i * 5, -18 - i * 5, -10, 10, 'body', 1);
+  },
+  ribbed(k) {
+    // flared top, pinched waist, stacked ribs front and back
+    foot(k, -24, 24);
+    k.side([[-28, -4, 2], [34, -4, 3], [20, -18, 10], [15, -34, 12], [16, -70, 4], [-14, -70, 4], [-14, -34, 14], [-20, -16, 8]], 24, { bevel: 4 });
+    for (let i = 0; i < 12; i++) {
+      const y = -13 - i * 4.8;
+      const f = y > -32 ? ((y + 32) / 20) * 7 : 0;
+      k.box(-17 - f * 0.8, 18.4 + f * 1.4, y - 1.2, y + 1.2, -8.6, 8.6, 'body', 1.1);
+    }
+    for (const s of [1, -1]) k.side([[-5, -12, 3], [8, -12, 3], [3.4, -34, 6], [7, -62, 3], [-5, -62, 3], [-1, -34, 6]], 2.2, { z: s * 12.4, bevel: 0.9 });
   },
 };
 
 export const handstops = {
   stop(k) {
-    foot(k, -20, 18);
-    k.side([[-26, -4, 2], [22, -4, 2], [4, -14, 8], [-14, -32, 4], [-24, -30, 4]], 18, { bevel: 3 });
+    foot(k, -20, 20);
+    const p = [[0, -4, 0, 27, 23, 12, 4], [-1, -10, -4, 24, 19, 12, 3.2], [-6, -20, -10, 17, 11, 11.6, 2.8], [-11, -30, -12, 11, 7, 11, 2.8], [-13, -35, -12, 8, 5, 9.4, 3]];
+    k.loft(p);
+    k.patch(p, { t0: 0.2, t1: 0.9, arcs: [[-70, 70]], cols: 20 });
   },
   hook(k) {
-    foot(k, -20, 18);
-    k.side([[-24, -4, 2], [24, -4, 2], [22, -12, 5], [-2, -16, 12], [-18, -36, 5], [-30, -38, 4], [-22, -18, 8]], 15, {
-      bevel: 2,
-      holes: [[[-14, -8, 2], [4, -8, 2], [-12, -18, 3]]],
+    // swept claw with finger grooves
+    foot(k, -24, 24);
+    k.side([[-30, -3, 2], [30, -3, 2], [28, -9, 4], [10, -13, 8], [-8, -22, 10], [-20, -42, 4], [-27, -43, 4], [-25, -26, 12], [-31, -12, 5]], 17, {
+      bevel: 2.4, holes: [[[-21, -9, 3], [-4, -9, 3], [-18, -22, 4]]],
     });
+    for (let i = 0; i < 5; i++) k.box(-2, 2, -1.6, 1.6, -9.6, 9.6, 'body', 0.9).applyMatrix4(at(8 - i * 5.4, -12.6 - i * 4.6).multiply(new THREE.Matrix4().makeRotationZ(0.75)));
+  },
+  long(k) {
+    // low rail cover between two stops
+    foot(k, -60, 60);
+    k.side([[-74, -3, 2], [74, -3, 2], [78, -30, 4], [70, -32, 4], [58, -14, 8], [44, -9, 5], [-44, -9, 5], [-58, -14, 8], [-70, -32, 4], [-78, -30, 4]], 16, {
+      bevel: 2.2, holes: [[[60, -8, 2], [69, -8, 2], [70, -18, 3]], [[-60, -8, 2], [-70, -18, 3], [-69, -8, 2]]],
+    });
+    for (let i = 0; i < 9; i++) k.box(-38 + i * 9, -34 + i * 9, -10.6, -8, -6.4, 6.4, 'body', 0.9);
   },
 };
 
-const sightBase = (k, x) => {
-  k.box(x - 12, x + 12, -5, 7, -13, 13, 'body', 2);
-  k.pin(x, 1, 3.4, -15.5, 15.5);
+/** Spring-loaded base shared by the folding sights. */
+const sightBase = (k, x, dir) => {
+  k.along([[-13, -6.6, 2], [13, -6.6, 2], [13, 5, 2], [-13, 5, 2]], x - 13, x + 13, { holes: [[[-10.8, -6], [10.8, -6], [10.8, 0], [-10.8, 0]]] });
+  k.side([[x - 13, 3, 2], [x - 13, 9, 4], [x + 13, 9, 4], [x + 13, 3, 2]], 22, { bevel: 2 });
+  k.pin(x - dir * 8, -2, 4, 12.5, 16.6, 'steel');
+  k.box(x - dir * 8 - 3, x - dir * 8 + 3, -2.6, -1.4, 16.2, 16.9, 'dark', 0.1);
+  k.pin(x, -2, 3, -16, -12.5, 'steel');
 };
+
+const ears = [[-12.5, 4, 2], [12.5, 4, 2], [13, 30, 6], [10.5, 47, 2], [7, 48, 1], [8, 34, 5], [5, 24, 4], [-5, 24, 4], [-8, 34, 5], [-7, 48, 1], [-10.5, 47, 2], [-13, 30, 6]];
 
 export const sights = {
   // two pieces; the second argument is where each one goes
   folded(k, { front, rear }) {
-    sightBase(k, front);
-    k.side([[front - 8, 4, 2], [front - 8, 12, 3], [front + 28, 11, 4], [front + 28, 5, 3]], 18, { bevel: 2 });
-    sightBase(k, rear);
-    k.side([[rear - 30, 5, 3], [rear - 30, 11, 4], [rear + 8, 12, 3], [rear + 8, 4, 2]], 18, { bevel: 2 });
+    for (const [x, d] of [[front, 1], [rear, -1]]) {
+      sightBase(k, x, d);
+      const lid = [[x - d * 12, 6, 2], [x - d * 12, 13, 4], [x + d * 34, 11.4, 4], [x + d * 36, 6, 3]];
+      k.side(d > 0 ? lid : lid.reverse(), 20, { bevel: 2.4 });
+      for (let i = 0; i < 4; i++) k.side([[x + d * (4 + i * 6.4), 11.6], [x + d * (8 + i * 6.4), 14, 1], [x + d * (9.6 + i * 6.4), 11.4]], 15, { bevel: 0.6 });
+      k.pin(x - d * 4, 9, 4.4, -12.6, 12.6, 'steel');
+    }
   },
   raised(k, { front, rear }) {
-    for (const [x, isFront] of [[front, true], [rear, false]]) {
-      sightBase(k, x);
-      k.along([[-11, 4], [11, 4], [9, 44, 6], [-9, 44, 6]], x - 4, x + 4, { holes: [[[-6, 10, 2], [6, 10, 2], [5, 26, 3], [-5, 26, 3]]], bevel: 1 });
-      if (isFront) {
-        for (const z of [-8, 8]) k.box(x - 4, x + 4, 40, 56, z - 1.5, z + 1.5, 'body', 1);
-        k.post(x, 0, 1.2, 42, 53, 'steel');
-      } else {
-        k.pipe(x - 4, x + 4, 9, 3, { y: 51 });
-        k.pin(x, 34, 4.5, 9, 15);
-      }
+    sightBase(k, front, 1);
+    sightBase(k, rear, -1);
+    k.along(ears, front - 5, front + 5, { bevel: 1.4 });
+    k.post(front, 0, 3, 22, 29, 'steel');
+    k.post(front, 0, 1, 28, 41, 'steel');
+    k.along(ears, rear - 5, rear + 5, { bevel: 1.4 });
+    k.along([[-5.4, 20, 2], [5.4, 20, 2], [5.4, 40, 4], [-5.4, 40, 4]], rear - 2.5, rear + 2.5, { bevel: 1, slot: 'steel', holes: [Array.from({ length: 10 }, (_, i) => [Math.cos((i / 10) * 2 * PI) * 2.6, 35 + Math.sin((i / 10) * 2 * PI) * 2.6, 0.5])] });
+    k.moved(at(rear, 18, 0), (q) => sideKnob(q, 0, 0, 7, -12, -18.5, 'body'));
+    for (const [x, d] of [[front, 1], [rear, -1]]) {
+      k.side(d > 0 ? [[x + 2, 8, 2], [x + 4, 26, 5], [x + 12, 8, 2]] : [[x - 12, 8, 2], [x - 4, 26, 5], [x - 2, 8, 2]], 20, { bevel: 2 });
+      k.pin(x, 8, 4.4, -12.8, 12.8, 'steel');
     }
+  },
+  fixed(k, { front, rear }) {
+    for (const [x, d] of [[front, 1], [rear, -1]]) {
+      clamp(k, x - 15, x + 15, { slot: 'body' });
+      const web = [[x - d * 13, 3, 2], [x - d * 4, 44, 3], [x + d * 4, 44, 3], [x + d * 11, 3, 2]];
+      for (const s of [1, -1]) k.side(d > 0 ? web : [...web].reverse(), 3.4, { z: s * 10.5, bevel: 1.1, holes: [[[x - 6, 12, 2], [x - 1.6, 33, 1.5], [x + 1.6, 33, 1.5], [x + 5, 12, 2]]] });
+      k.box(x - 8, x + 8, 3, 12, -11, 11, 'body', 2);
+    }
+    k.box(front - 4, front + 4, 11, 26, -4, 4, 'body', 1.6);
+    k.post(front, 0, 1.1, 25, 41, 'steel');
+    k.along([[-9, 18, 2], [9, 18, 2], [9, 42, 5], [-9, 42, 5]], rear - 3, rear + 3, { bevel: 1, holes: [Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * 2 * PI) * 3, 35 + Math.sin((i / 12) * 2 * PI) * 3, 0.5])] });
+    k.moved(at(rear, 22, 0), (q) => sideKnob(q, 0, 0, 8, -12, -19, 'body'));
   },
 };
 
 function bipod(k, open) {
-  foot(k, -20, 22);
-  k.box(-16, 20, -24, -6, -15, 15, 'body', 4);
+  foot(k, -22, 24);
+  k.post(0, 0, 12, -14, -5, 'steel');
+  k.box(-15, 19, -27, -12, -17, 17, 'body', 4);
+  k.pin(2, -19, 6.4, -24, 24, 'steel');
+  k.side([[18, -16, 2], [34, -20, 3], [34, -24, 3], [18, -23, 2]], 7, { slot: 'steel', bevel: 1.4 });
   for (const s of [-1, 1]) {
-    const m = new THREE.Matrix4().makeTranslation(2, -18, s * 17);
-    if (open) m.multiply(new THREE.Matrix4().makeRotationX(-s * 0.36)).multiply(new THREE.Matrix4().makeRotationZ(0.08));
+    const m = at(2, -19, s * 23);
+    if (open) m.multiply(new THREE.Matrix4().makeRotationX(-s * 0.4)).multiply(new THREE.Matrix4().makeRotationZ(0.06));
     else m.multiply(new THREE.Matrix4().makeRotationZ(-PI / 2 + 0.02));
     k.moved(m, (q) => {
-      q.post(0, 0, 8, -40, 8);
-      q.box(-8, 8, -84, -30, -6.5, 6.5, 'body', 2.5);
-      q.post(0, 0, 4.4, -132, -80, 'steel');
-      q.post(0, 0, 6.4, -92, -84, 'steel');
-      q.post(0, 0, 9.5, -144, -130, 'rubber', 7);
+      // pivot knuckle, notched tube, sliding leg and foot
+      q.loft([[0, 9, 0, 9, 9, 7.5, 3.4], [0, 0, 0, 10, 10, 8, 3.4], [0, -13, 0, 8, 8, 7.4, 3]], { steps: 4 });
+      q.pin(0, 0, 5, s * 6, s * 10, 'steel');
+      q.post(0, 0, 7, -84, -10);
+      for (let i = 0; i < 5; i++) q.box(-8, 8, -34 - i * 10, -29.5 - i * 10, 5.4, 8.2, 'body', 1.2);
+      for (let i = 0; i < 5; i++) q.post(0, 0, 3.4, -32 - i * 10, -30 - i * 10, 'dark');
+      q.post(0, 0, 8.6, -92, -80, 'steel');
+      q.box(6, 13, -90, -84, -3, 3, 'steel', 1.2);
+      q.post(0, 0, 4.8, -134, -88, 'steel');
+      for (let i = 0; i < 4; i++) q.post(0, 0, 5.1, -104 - i * 8, -102.6 - i * 8, 'dark');
+      q.post(0, 0, 9.6, -146, -132, 'rubber', 6.6);
+      for (let i = 0; i < 2; i++) q.post(0, 0, 9.9, -144 + i * 4, -142.4 + i * 4, 'rubber');
     });
   }
 }
@@ -610,4 +1196,64 @@ export const bipods = {
   open: (k) => bipod(k, true),
 };
 
-export { rotZ };
+/** Panels that clip along both sides and the underside of the handguard. */
+function coverSet(k, hg, draw) {
+  const count = Math.floor((hg.len - 110) / 64);
+  for (const [turn, reach] of [[0, hg.side], [PI, hg.side], [PI / 2, -hg.bottom]]) {
+    for (let i = 0; i < (turn === PI / 2 ? 1 : count); i++) {
+      const x = turn === PI / 2 ? -hg.len + 58 : -hg.len + 112 + i * 64;
+      k.moved(new THREE.Matrix4().makeRotationX(turn).multiply(at(x, 0, reach)), (q) => draw(q, i));
+    }
+  }
+}
+
+export const covers = {
+  ladder: (k, { hg }) => coverSet(k, hg, (q) => {
+    q.side([[-29, -9, 3], [-29, 9, 3], [29, 9, 3], [29, -9, 3]], 4, { z: 1.6, slot: 'rubber', bevel: 1 });
+    for (let i = 0; i < 6; i++) q.box(-26 + i * 9.2, -20.4 + i * 9.2, -10, 10, 1, 6, 'body', 1.6);
+  }),
+  panel: (k, { hg }) => coverSet(k, hg, (q, i) => {
+    q.side([[-30, -9.5, 4], [-28, 9.5, 4], [28, 9.5, 4], [30, -9.5, 4]], 5, { z: 2, bevel: 1.6 });
+    q.side([[-20, -6.6, 2], [-18, 6.6, 2], [18, 6.6, 2], [20, -6.6, 2]], 1.6, { z: 4.8, slot: 'stipple', bevel: 0.5 });
+    for (const s of [1, -1]) q.bolt(s * 24, 0, 4.2, 2 + i * 0);
+  }),
+  mini: (k, { hg }) => coverSet(k, hg, (q) => {
+    q.box(-28, 28, -8, 8, 0, 3, 'body', 1);
+    for (let i = 0; i < 6; i++) q.box(-27 + i * 10, -22 + i * 10, -10.4, 10.4, 2, 7.4, 'body', 1.2);
+    for (const s of [1, -1]) q.pin(s * 19.4, 0, 2.2, 3, 3.6, 'dark');
+  }),
+};
+
+/** Wire loop in the XY plane around (x, y). */
+function loop(k, x, y, w, h, z, r = 1.9) {
+  const path = new THREE.CatmullRomCurve3(
+    [[-w, h * 0.4], [-w * 0.75, h], [w * 0.75, h], [w, h * 0.4], [w, -h * 0.4], [w * 0.75, -h], [-w * 0.75, -h], [-w, -h * 0.4]].map(([a, b]) => new THREE.Vector3(x + a, y + b, z)),
+    true, 'catmullrom', 0.4,
+  );
+  k.add(new THREE.TubeGeometry(path, 64, r, 10, true), 'steel');
+}
+
+// Behind the receiver (x = 204) or on the left of the handguard.
+export const slings = {
+  qd(k) {
+    k.side([[203.5, -24, 5], [203.5, 16, 8], [208.5, 16, 3], [208.5, -24, 4]], 36, { slot: 'steel', bevel: 1.4 });
+    k.pin(206, -12, 8.4, 14, 23, 'steel');
+    k.pin(206, -12, 4.6, 22, 27, 'steel');
+    k.box(201, 211, -27, -8, 24.6, 28, 'steel', 1.4);
+    loop(k, 206, -38, 17, 11, 26.4);
+  },
+  loop(k) {
+    k.side([[203.5, -24, 5], [203.5, 16, 8], [208.5, 16, 3], [208.5, -24, 4]], 33, { slot: 'steel', bevel: 1.4 });
+    k.moved(new THREE.Matrix4().makeRotationY(PI / 2).setPosition(206, 0, 0), (q) => loop(q, -25, -8, 11, 15, 0, 2.2));
+    k.moved(new THREE.Matrix4().makeRotationY(PI / 2).setPosition(206, 0, 0), (q) => loop(q, 25, -8, 11, 15, 0, 2.2));
+  },
+  front(k, { hg }) {
+    const x = -hg.len + 74;
+    k.box(x - 19, x + 19, -8, 8, hg.side, hg.side + 5, 'steel', 1.8);
+    for (const s of [1, -1]) k.bolt(x + s * 14, 0, hg.side + 4.4, 2.2);
+    k.pin(x, 0, 8, hg.side + 3, hg.side + 11, 'steel');
+    k.pin(x, 0, 4.6, hg.side + 10, hg.side + 15, 'steel');
+    k.box(x - 5, x + 5, -15, 4, hg.side + 13, hg.side + 16.4, 'steel', 1.4);
+    loop(k, x, -26, 17, 11, hg.side + 14.6);
+  },
+};

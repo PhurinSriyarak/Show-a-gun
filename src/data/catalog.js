@@ -43,6 +43,7 @@ export const CATEGORIES = [
       p(3, 'blade12', 'ประกับช่องเฉียง 12"', 'Angled-cut rail 12"', S.handguards.blade12, { len: 300, side: 22, bottom: -22 }),
       p(4, 'quad9', 'ประกับราง 4 ด้าน 9"', 'Quad rail 9"', S.handguards.quad9, { len: 230, side: 27, bottom: -27 }),
       p(5, 'classic', 'ประกับกลมคลาสสิก', 'Classic round', S.handguards.classic, { len: 196, side: 25, bottom: -25, finish: 'poly' }),
+      p(6, 'hex11', 'ประกับรังผึ้ง 11"', 'Honeycomb rail 11"', S.handguards.hex11, { len: 280, side: 22, bottom: -22 }),
     ],
   },
   {
@@ -69,6 +70,9 @@ export const CATEGORIES = [
       p(2, 'frame', 'พานท้ายโครงโปร่ง', 'Open-frame stock', S.stocks.frame),
       p(3, 'fixed', 'พานท้ายตายตัว', 'Fixed rifle stock', S.stocks.fixed),
       p(4, 'pdw', 'พานท้าย PDW สั้น', 'Compact PDW stock', S.stocks.pdw),
+      p(5, 'le', 'พานท้ายทรง M4', 'M4-style stock', S.stocks.le),
+      p(6, 'sniper', 'พานท้ายสไนเปอร์', 'Precision stock', S.stocks.sniper),
+      p(7, 'riser', 'พานท้ายมีรองแก้ม', 'Stock with cheek rest', S.stocks.riser),
     ],
   },
   {
@@ -81,6 +85,8 @@ export const CATEGORIES = [
         model: 'models/parts/grip/GWH-15_Rifle_Grip.glb',
         fit: { position: [205, -147, 15.4], rotation: [90, 0, 180], scale: 1 },
       }),
+      p(5, 'slotted', 'กริปอะลูมิเนียมเซาะร่อง', 'Slotted metal grip', S.grips.slotted, { finish: 'alu' }),
+      p(6, 'stippled', 'กริปผิวหยาบเต็มชิ้น', 'Full-texture grip', S.grips.stippled),
     ],
   },
   {
@@ -90,6 +96,8 @@ export const CATEGORIES = [
       p(1, 'angled', 'กริปหน้าทรงเฉียง', 'Angled foregrip', S.foregrips.angled),
       p(2, 'vertical', 'กริปหน้าแนวตั้ง', 'Vertical foregrip', S.foregrips.vertical),
       p(3, 'stubby', 'กริปหน้าสั้น', 'Stubby foregrip', S.foregrips.stubby),
+      p(4, 'boxy', 'กริปหน้าทรงเหลี่ยม', 'Square foregrip', S.foregrips.boxy),
+      p(5, 'ribbed', 'กริปหน้าลายบั้ง', 'Ribbed foregrip', S.foregrips.ribbed),
     ],
   },
   {
@@ -102,6 +110,7 @@ export const CATEGORIES = [
       p(4, 'holomag', 'โฮโลกราฟิก + แว่นขยาย', 'Holographic + magnifier', S.optics.holomag, { at: 82 }),
       p(5, 'prism', 'สโคปปริซึม', 'Prism scope', S.optics.prism),
       p(6, 'scope', 'สโคปซูม', 'Variable scope', S.optics.scope, { at: 84 }),
+      p(7, 'micro', 'เรดดอทเล็กบนฐานยก', 'Micro red dot on riser', S.optics.micro),
     ],
   },
   {
@@ -110,6 +119,7 @@ export const CATEGORIES = [
       none,
       p(1, 'tube', 'ไฟฉายทรงยาว', 'Tube light', S.lights.tube),
       p(2, 'compact', 'ไฟฉายสั้น', 'Compact light', S.lights.compact),
+      p(3, 'dual', 'ไฟฉายพร้อมเลเซอร์', 'Light with laser', S.lights.dual, { finish: 'poly' }),
     ],
   },
   {
@@ -127,6 +137,7 @@ export const CATEGORIES = [
       p(2, 'poly20', 'แม็กโพลิเมอร์สั้น', 'Short polymer magazine', S.magazines.poly20),
       p(3, 'steel30', 'แม็กเหล็ก', 'Metal magazine', S.magazines.steel30, { finish: 'alu' }),
       p(4, 'drum', 'แม็กดรัม', 'Drum magazine', S.magazines.drum),
+      p(5, 'clear30', 'แม็กใสเห็นลูก BB', 'Clear magazine with BBs', S.magazines.clear30),
     ],
   },
   {
@@ -137,14 +148,19 @@ export const CATEGORIES = [
       p(3, 'can', 'ท่อเก็บเสียงยาว', 'Long suppressor', S.muzzles.can),
       p(4, 'short', 'ท่อเก็บเสียงแปดเหลี่ยม', 'Octagonal suppressor', S.muzzles.short),
       p(5, 'tip', 'ปลายส้มแอร์ซอฟต์', 'Airsoft orange tip', S.muzzles.tip, { fixedColor: true }),
+      p(6, 'linear', 'คอมป์ทรงกระบอก', 'Linear compensator', S.muzzles.linear),
+      p(7, 'dimple', 'ท่อเก็บเสียงลายหลุม', 'Dimpled suppressor', S.muzzles.dimple),
+      p(8, 'prong', 'ปลอกลดแสงสามแฉก', 'Three-prong flash hider', S.muzzles.prong),
+      p(9, 'tracer', 'เทรเซอร์', 'Tracer unit', S.muzzles.tracer),
     ],
   },
   {
     id: 'sights', th: 'ศูนย์เหล็ก', en: 'Iron sights', finish: 'poly', explode: [40, 235], mount: 'pair',
     parts: [
       none,
-      p(1, 'folded', 'ศูนย์พับ (พับเก็บ)', 'Flip-up sights, folded', S.sights.folded),
-      p(2, 'raised', 'ศูนย์พับ (ตั้งขึ้น)', 'Flip-up sights, raised', S.sights.raised),
+      p(1, 'folded', 'ศูนย์พับ (พับเก็บ)', 'Flip-up sights, folded', S.sights.folded, { fits: (c) => c.front }),
+      p(2, 'raised', 'ศูนย์พับ (ตั้งขึ้น)', 'Flip-up sights, raised', S.sights.raised, { fits: (c) => c.front }),
+      p(3, 'fixed', 'ศูนย์เหล็กตายตัว', 'Fixed sights', S.sights.fixed, { fits: (c) => c.front }),
     ],
   },
   {
@@ -161,6 +177,25 @@ export const CATEGORIES = [
       none,
       p(1, 'stop', 'แฮนด์สต็อป', 'Hand stop', S.handstops.stop),
       p(2, 'hook', 'แฮนด์สต็อปทรงตะขอ', 'Hooked hand stop', S.handstops.hook),
+      p(3, 'long', 'แฮนด์สต็อปยาว', 'Extended hand stop', S.handstops.long),
+    ],
+  },
+  {
+    id: 'cover', th: 'ประกับราง', en: 'Rail covers', finish: 'poly', explode: [-70, 190],
+    parts: [
+      none,
+      p(1, 'ladder', 'ประกับรางยางขั้นบันได', 'Ladder covers', S.covers.ladder, { fits: (c) => c.hg.id }),
+      p(2, 'panel', 'แผ่นประกับกันลื่น', 'Textured panels', S.covers.panel, { fits: (c) => c.hg.id }),
+      p(3, 'mini', 'รางเสริมสั้น', 'Short rail sections', S.covers.mini, { fits: (c) => c.hg.id, finish: 'alu' }),
+    ],
+  },
+  {
+    id: 'sling', th: 'หูสลิง', en: 'Sling mount', finish: 'steel', explode: [96, 60],
+    parts: [
+      none,
+      p(1, 'qd', 'หูกวินท้ายโครง', 'Rear QD swivel', S.slings.qd, { fixedColor: true }),
+      p(2, 'loop', 'หูสลิงสองข้าง', 'Two-sided loop plate', S.slings.loop, { fixedColor: true }),
+      p(3, 'front', 'หูกวินประกับหน้า', 'Handguard QD swivel', S.slings.front, { fixedColor: true, fits: (c) => c.hg.id }),
     ],
   },
 ];
@@ -175,4 +210,5 @@ export const DEFAULT_BUILD = {
   trigger: pick('curved'), stock: pick('frame', 'od'), grip: pick('ergo', 'od'), foregrip: pick('angled', 'od'),
   optic: pick('holomag'), light: pick('none'), laser: pick('none'), magazine: pick('poly30', 'od'),
   muzzle: pick('can'), sights: pick('none'), bipod: pick('none'), handstop: pick('none'),
+  cover: pick('none'), sling: pick('none'),
 };

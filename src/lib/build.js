@@ -58,12 +58,14 @@ export function encode(build) {
 
 /** Build from a code (or a link holding one); null when it is not valid. */
 export function decode(text) {
-  const m = /SG1-([0-9A-Z]{32})(?:-((?:[0-9A-Z]{4})+))?(?![0-9A-Z])/.exec(String(text).toUpperCase());
-  if (!m) return null;
+  const m = /SG1-((?:[0-9A-Z]{2})+)(?:-((?:[0-9A-Z]{4})+))?(?![0-9A-Z])/.exec(String(text).toUpperCase());
+  // the first version had 16 categories; codes from then leave the newer ones empty
+  if (!m || m[1].length < 32 || m[1].length > CATEGORIES.length * 2) return null;
+  const main = m[1].padEnd(CATEGORIES.length * 2, '0');
   const build = {};
   for (const [i, c] of CATEGORIES.entries()) {
-    const part = c.parts.find((x) => x.n === parseInt(m[1][i * 2], 36));
-    const color = COLORS[parseInt(m[1][i * 2 + 1], 36)];
+    const part = c.parts.find((x) => x.n === parseInt(main[i * 2], 36));
+    const color = COLORS[parseInt(main[i * 2 + 1], 36)];
     if (!part || !color) return null;
     build[c.id] = { id: part.id, color: color.id };
   }
@@ -86,7 +88,7 @@ export function randomBuild() {
   for (const c of CATEGORIES) {
     const bare = c.parts[0].id === 'none' && Math.random() < (c.id === 'optic' ? 0.08 : 0.5);
     const part = bare ? c.parts[0] : any(c.parts.filter((x) => x.id !== 'none'));
-    build[c.id] = { id: part.id, color: ['stock', 'grip', 'foregrip', 'magazine', 'handstop'].includes(c.id) ? accent : main };
+    build[c.id] = { id: part.id, color: ['stock', 'grip', 'foregrip', 'magazine', 'handstop', 'cover'].includes(c.id) ? accent : main };
   }
   if (['barrel', 'trigger', 'muzzle', 'optic'].some((c) => build[c].color === 'white')) {
     for (const c of ['barrel', 'trigger', 'muzzle', 'optic']) build[c].color = 'black';
@@ -94,7 +96,9 @@ export function randomBuild() {
   // things that would fight for the same stretch of rail
   if (build.bipod.id !== 'none') build.handstop.id = 'none';
   if (build.foregrip.id !== 'none' && findPart('handguard', build.handguard.id).len < 260) build.handstop.id = 'none';
-  if (build.sights.id === 'raised' && build.optic.id !== 'none') build.sights.id = 'folded';
+  if (build.handstop.id === 'long' && (build.foregrip.id !== 'none' || build.bipod.id !== 'none')) build.handstop.id = 'stop';
+  if (build.light.id !== 'none' && build.cover.id !== 'none') build.cover.id = 'none';
+  if (build.sights.id !== 'folded' && build.sights.id !== 'none' && build.optic.id !== 'none') build.sights.id = 'folded';
   return settle(build).build;
 }
 

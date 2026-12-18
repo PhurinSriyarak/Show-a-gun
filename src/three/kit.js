@@ -32,6 +32,35 @@ export function outline(points, Type = THREE.Shape) {
   return s;
 }
 
+const sectionAt = (list, t) => {
+  const f = Math.min(1, Math.max(0, t)) * (list.length - 1);
+  const i = Math.min(list.length - 2, Math.floor(f));
+  const u = f - i;
+  const at = (j) => list[Math.min(list.length - 1, Math.max(0, j))];
+  const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+  return b.map((_, k) => {
+    const [p0, p1, p2, p3] = [a[k], b[k], c[k], d[k]];
+    return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3);
+  });
+};
+
+const onRing = ([x, y, tilt, front, rear, half, square], angle, grow = 0) => {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const p = 2 / square;
+  const u = Math.sign(c) * Math.abs(c) ** p * ((c < 0 ? front : rear) + grow);
+  const z = Math.sign(s) * Math.abs(s) ** p * (half + grow);
+  const r = (tilt * Math.PI) / 180;
+  return [x + Math.cos(r) * u, y + Math.sin(r) * u, z];
+};
+const ring = (section, seg) => Array.from({ length: seg }, (_, j) => onRing(section, (j / seg) * Math.PI * 2));
+
+const fromTriangles = (pos) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+};
+
 export class Kit {
   constructor() {
     this.slots = {};
@@ -60,7 +89,7 @@ export class Kit {
       curveSegments: 7,
     });
     g.translate(0, 0, z - width / 2 + bevel);
-    return this.add(toCreasedNormals(g, 0.6), slot);
+    return this.add(toCreasedNormals(g, 0.36), slot);
   }
 
   /** Cross-section given as [z, y, r?] extruded along X. */
@@ -79,7 +108,7 @@ export class Kit {
     });
     g.translate(0, 0, x0 + bevel);
     g.rotateY(Math.PI / 2);
-    return this.add(toCreasedNormals(g, 0.6), slot);
+    return this.add(toCreasedNormals(g, 0.36), slot);
   }
 
   box(x0, x1, y0, y1, z0, z1, slot, r = 1) {
@@ -146,6 +175,68 @@ export class Kit {
       g.translate((x0 + x1) / 2, y + Math.sin(-a) * r, z + Math.cos(a) * r);
       this.add(g, slot);
     }
+  }
+
+  /**
+   * Smooth hand-filling shape through a list of sections.
+   * Section: [x, y, tiltDeg, front, rear, halfWidth, squareness]
+   *   front/rear  reach toward the muzzle / the shooter, along the tilted axis
+   *   squareness  2 = ellipse, 4+ = rounded box
+   */
+  loft(sections, { slot, seg = 44, steps = 7 } = {}) {
+    const rows = (sections.length - 1) * steps;
+    const rings = [];
+    for (let i = 0; i <= rows; i++) rings.push(ring(sectionAt(sections, i / rows), seg));
+    const pos = [];
+    const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < seg; j++) {
+        const [a, b, c, d] = [rings[i][j], rings[i][(j + 1) % seg], rings[i + 1][j], rings[i + 1][(j + 1) % seg]];
+        tri(a, b, c);
+        tri(b, d, c);
+      }
+    }
+    for (const [r, flip] of [[rings[0], false], [rings[rows], true]]) {
+      const mid = [0, 1, 2].map((k) => r.reduce((sum, p) => sum + p[k], 0) / seg);
+      for (let j = 0; j < seg; j++) {
+        const [a, b] = flip ? [r[j], r[(j + 1) % seg]] : [r[(j + 1) % seg], r[j]];
+        tri(mid, a, b);
+      }
+    }
+    return this.add(toCreasedNormals(fromTriangles(pos), 0.7), slot);
+  }
+
+  /** Raised panel lying on a loft: t0-t1 down its length, arcs around it (degrees, 0 = rear, 90 = left). */
+  patch(sections, { slot = 'stipple', t0 = 0, t1 = 1, arcs = [[40, 140], [220, 320]], grow = 0.7, rows = 22, cols = 18 } = {}) {
+    const pos = [];
+    for (const [a0, a1] of arcs) {
+      const grid = [];
+      for (let i = 0; i <= rows; i++) {
+        const s = sectionAt(sections, t0 + (t1 - t0) * (i / rows));
+        const line = [];
+        for (let j = 0; j <= cols; j++) {
+          const edge = i === 0 || j === 0 || i === rows || j === cols;
+          line.push(onRing(s, ((a0 + (a1 - a0) * (j / cols)) * Math.PI) / 180, edge ? -0.6 : grow));
+        }
+        grid.push(line);
+      }
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          pos.push(...grid[i][j], ...grid[i][j + 1], ...grid[i + 1][j], ...grid[i][j + 1], ...grid[i + 1][j + 1], ...grid[i + 1][j]);
+        }
+      }
+    }
+    return this.add(toCreasedNormals(fromTriangles(pos), 0.5), slot);
+  }
+
+  /** Socket-head bolt seen from the side (axis across the width). */
+  bolt(x, y, z, r = 2.6, slot = 'steel') {
+    const s = Math.sign(z) || 1;
+    this.pin(x, y, r, z - s * 2, z + s * 1.1, slot);
+    const g = new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.3, 6);
+    g.rotateX(Math.PI / 2);
+    g.translate(x, y, z + s * 1.1);
+    this.add(g, 'dark');
   }
 
   /** Run fn, then roll/move whatever it added. */
