@@ -1,0 +1,9 @@
+services:
+  web:
+    build: .
+    image: show-a-gun
+    container_name: show-a-gun
+    restart: unless-stopped
+    ports:
+      # เปิดเฉพาะในเครื่อง คนนอกต้องเข้าผ่าน Nginx ตัวหลัก
+      - "127.0.0.1:8080:80"
