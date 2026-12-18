@@ -55,6 +55,16 @@ const onRing = ([x, y, tilt, front, rear, half, square], angle, grow = 0) => {
 };
 const ring = (section, seg) => Array.from({ length: seg }, (_, j) => onRing(section, (j / seg) * Math.PI * 2));
 
+/**
+ * Loft sections from a side view: pairs of points on the front and rear edge,
+ * as measured off a photo. [[fx, fy], [rx, ry], halfWidth, squareness]
+ */
+export const fromEdges = (list) =>
+  list.map(([[fx, fy], [rx, ry], half, square]) => {
+    const reach = Math.hypot(rx - fx, ry - fy) / 2;
+    return [(fx + rx) / 2, (fy + ry) / 2, (Math.atan2(ry - fy, rx - fx) * 180) / Math.PI, reach, reach, half, square];
+  });
+
 const fromTriangles = (pos) => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -227,6 +237,33 @@ export class Kit {
       }
     }
     return this.add(toCreasedNormals(fromTriangles(pos), 0.5), slot);
+  }
+
+  /**
+   * Staggered grid of small raised studs on both flanks of a loft.
+   * span runs from the front edge (-1) to the rear edge (1).
+   */
+  studs(sections, { slot, t0 = 0, t1 = 1, span = [-0.6, 0.8], rows = 16, cols = 9, size = [2, 1.25, 1.2], grow = 0.6 } = {}) {
+    const v = (p) => new THREE.Vector3(...p);
+    for (let i = 0; i < rows; i++) {
+      const t = t0 + (t1 - t0) * ((i + 0.5) / rows);
+      const s = sectionAt(sections, t);
+      const below = sectionAt(sections, t + 0.01);
+      for (let j = 0; j < cols; j++) {
+        const f = span[0] + (span[1] - span[0]) * ((j + (i % 2 ? 0.75 : 0.25)) / cols);
+        // even steps along the flank, whatever the squareness of the section
+        const angle = Math.acos(Math.sign(f) * Math.abs(f) ** (s[6] / 2));
+        for (const a of [angle, -angle]) {
+          const p = v(onRing(s, a, grow));
+          const across = v(onRing(s, a + 0.02, grow)).sub(p).normalize();
+          const down = v(onRing(below, a, grow)).sub(p).normalize();
+          const out = across.clone().cross(down).normalize();
+          const g = new THREE.BoxGeometry(...size);
+          g.applyMatrix4(new THREE.Matrix4().makeBasis(across, out.clone().cross(across), out).setPosition(p));
+          this.add(g, slot);
+        }
+      }
+    }
   }
 
   /** Socket-head bolt seen from the side (axis across the width). */

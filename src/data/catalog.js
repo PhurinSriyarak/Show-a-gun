@@ -89,6 +89,8 @@ export const CATEGORIES = [
       }),
       p(5, 'slotted', 'กริปอะลูมิเนียมเซาะร่อง', 'Slotted metal grip', S.grips.slotted, { finish: 'alu' }),
       p(6, 'stippled', 'กริปผิวหยาบเต็มชิ้น', 'Full-texture grip', S.grips.stippled),
+      p(7, 'straight', 'กริปทรงตรง', 'Straight grip', S.grips.straight),
+      p(8, 'tail', 'กริปมีหางท้าย', 'Beavertail grip', S.grips.tail),
     ],
   },
   {
@@ -140,6 +142,8 @@ export const CATEGORIES = [
       p(3, 'steel30', 'แม็กเหล็ก', 'Metal magazine', S.magazines.steel30, { finish: 'alu' }),
       p(4, 'drum', 'แม็กดรัม', 'Drum magazine', S.magazines.drum),
       p(5, 'clear30', 'แม็กใสเห็นลูก BB', 'Clear magazine with BBs', S.magazines.clear30),
+      p(6, 'discdrum', 'แม็กดรัมหน้าจาน', 'Disc-face drum', S.magazines.discdrum),
+      p(7, 'slimdrum', 'แม็กดรัมบาง', 'Slim drum', S.magazines.slimdrum),
     ],
   },
   {

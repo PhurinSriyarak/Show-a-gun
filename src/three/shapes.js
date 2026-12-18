@@ -1,7 +1,7 @@
 // Original display models, drawn by code. They are visual stand-ins for an
 // airsoft configurator: outer shapes only, no internals and no real tolerances.
 import * as THREE from 'three';
-import { rotZ } from './kit.js';
+import { fromEdges, rotZ } from './kit.js';
 
 const { PI } = Math;
 
@@ -554,72 +554,158 @@ export const stocks = {
   },
 };
 
-const DOWN = 22; // grip rake in degrees
-/** Sections run from the receiver down to the heel. */
-const ergoPath = [
-  [150, -44, 0, 16, 20, 13.5, 4], [151, -54, 6, 15, 21, 14, 3.2], [154, -66, 14, 16, 18, 14.6, 2.7], [161, -84, DOWN, 18, 18, 15.4, 2.6],
-  [169, -104, DOWN, 17, 19, 15.8, 2.6], [177, -124, DOWN, 17, 20, 15.8, 2.7], [184, -143, 16, 19, 20, 15.4, 3],
-];
-const a2Path = [
-  [150, -44, 0, 15, 17, 12.5, 4], [151, -56, 8, 13, 16, 12.8, 3], [155, -70, 16, 14, 15, 13.2, 2.6], [162, -86, 20, 18, 15, 13.6, 2.4],
-  [167, -101, 22, 14, 16, 13.8, 2.5], [174, -120, 22, 14, 17, 14, 2.6], [180, -136, 20, 15, 18, 14, 3],
-];
-/** Tang that fills the web of the hand behind the receiver. */
-const beaver = (k) => k.side([[150, -42, 2], [176, -42, 3], [188, -35, 3], [190, -40, 3], [180, -56, 12], [168, -66, 6]], 20, { bevel: 4 });
-const heelPlate = (k, x, y, tilt, half) => {
-  k.loft([[x - 0.6, y + 1.6, tilt, 19.2, 20.2, half, 3.2], [x + 1.6, y - 4, tilt, 19.6, 20.6, half, 3.2]], { slot: 'steel', steps: 2 });
-};
+// Grips are drawn standing upright, the way shops photograph them: (0, 0) is the
+// top front corner, x runs to the rear. `seat` leans them back and puts that
+// corner under the receiver, so the top edge ends up level with the body.
+function seat(k, rake, draw) {
+  const m = new THREE.Matrix4().makeTranslation(143, -40, 0).multiply(new THREE.Matrix4().makeRotationZ((rake * PI) / 180));
+  k.moved(m, draw);
+}
+
+/** Dark hollow that takes the receiver: open on top and down the front. */
+function hollow(k, path) {
+  const edge = (i, side) => {
+    const [x, y, tilt, front, rear] = path[i];
+    const r = (tilt * PI) / 180;
+    const u = side < 0 ? -front : rear;
+    return [x + Math.cos(r) * u, y + Math.sin(r) * u];
+  };
+  const [a, b, c, d] = [edge(0, 1), edge(0, -1), edge(1, -1), edge(2, -1)];
+  const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const strip = (p, q, width) => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const n = [-(q[1] - p[1]) / len, (q[0] - p[0]) / len]; // points out of the grip
+    const off = (pt, h) => [pt[0] + n[0] * h, pt[1] + n[1] * h];
+    k.side([off(p, 0.25), off(q, 0.25), off(q, -2), off(p, -2)], width, { slot: 'dark', bevel: 0 });
+  };
+  strip(mix(a, b, 0.94), mix(a, b, 0.14), 18);
+  strip(c, mix(c, b, 0.84), 14);
+  strip(mix(c, d, 0.5), c, 14);
+}
+
+/** Parting line and battery-door style plate at the foot of a grip. */
+function footPlate(k, sections, half = 15) {
+  const [x, y, tilt, front, rear] = sections[sections.length - 1];
+  const r = (tilt * PI) / 180;
+  const ring = (d, g, h) => [x + Math.sin(r) * d, y - Math.cos(r) * d, tilt, front + g, rear + g, h, 3.4];
+  k.loft([ring(-0.6, -1, half - 1), ring(0.7, -1, half - 1)], { slot: 'dark', steps: 1 });
+  k.loft([ring(0.6, -0.2, half), ring(3.2, -0.2, half), ring(4.4, -2, half - 2)], { steps: 2 });
+}
+
+/** Ribs wrapped across part of a loft. */
+function ribs(k, p, { t0, t1, count, arc, grow = 0.9, slot = 'body', fill = 0.5, cols = 12 }) {
+  const step = (t1 - t0) / count;
+  for (let i = 0; i < count; i++) k.patch(p, { t0: t0 + i * step, t1: t0 + (i + fill) * step, arcs: Array.isArray(arc[0]) ? arc : [arc], slot, rows: 3, cols, grow });
+}
+
+const ergoPath = fromEdges([
+  [[0, 0], [34.2, -11.1], 13.6, 4.6], [[-5, -14], [33, -18.5], 14, 4], [[-10.5, -26], [32.4, -28], 14.3, 3.6], [[-8, -34], [33, -37.5], 14, 3.2],
+  [[-6.8, -45], [35.4, -48], 14.6, 3], [[-6.8, -60], [38.6, -62], 15.6, 2.9], [[-7.2, -78], [40.6, -77.5], 16, 2.9], [[-8.4, -90], [41.2, -89], 16, 3],
+  [[-12.2, -96.5], [41, -94], 16, 3.2], [[-14.4, -101], [40.2, -97.5], 15.4, 3.4],
+]);
+// measured off the straight-grip photo: 44 mm deep for 111 mm of height
+const straightPath = fromEdges([
+  [[0, 0], [33, -16], 13.6, 5], [[-8, -12.5], [32.6, -25], 14, 4.4], [[-16.2, -25], [32.1, -33.5], 14.4, 4], [[-13, -33], [32.1, -41], 14.6, 3.8],
+  [[-11.8, -42], [32.3, -48.5], 14.8, 3.8], [[-11.7, -60], [32.6, -62], 15, 3.8], [[-11.9, -80], [32.9, -80], 15, 3.8], [[-12.2, -97], [33, -97], 15, 3.8],
+  [[-15.4, -102.5], [33.2, -102.5], 15, 3.8], [[-17.6, -107], [33.2, -107], 14.8, 3.8], [[-15.6, -110.5], [32, -110.5], 13.6, 4],
+]);
+const tailPath = fromEdges([
+  [[0, 0], [35, -9.4], 13.8, 4.6], [[-5, -13], [35, -17], 14.2, 4], [[-10.4, -25], [35, -27], 14.8, 3.4], [[-8.6, -34], [36, -37], 15.4, 3],
+  [[-8, -48], [38.4, -50], 16.2, 2.8], [[-8.6, -66], [40.6, -67], 16.8, 2.8], [[-9.6, -82], [41.6, -82], 16.6, 2.9], [[-11, -94], [41.4, -93.5], 16, 3.1], [[-11.4, -99], [40.4, -98], 15.2, 3.4],
+]);
+const a2Path = fromEdges([
+  [[0, 0], [31, -16.5], 12.8, 4.6], [[-6, -13], [31, -24], 13, 4], [[-10.6, -25], [30.8, -33], 13.2, 3.4], [[-6.6, -33], [31.2, -40.5], 13.2, 2.9],
+  [[-5.6, -42], [32, -48], 13.4, 2.7], [[-8, -49.5], [32.8, -54.5], 13.6, 2.6], [[-12.2, -55.5], [33.4, -59.5], 13.6, 2.6], [[-8.2, -62], [34, -65], 13.6, 2.6],
+  [[-6.8, -71], [34.8, -73], 13.8, 2.7], [[-7.2, -86], [36.4, -86.5], 14, 2.8], [[-8, -97], [37.4, -96], 14, 3], [[-7.6, -102], [36.8, -101], 13.4, 3.2],
+]);
 
 export const grips = {
   ergo(k) {
-    k.loft(ergoPath);
-    beaver(k);
-    k.patch(ergoPath, { t0: 0.36, t1: 0.93 });
-    k.patch(ergoPath, { t0: 0.34, t1: 0.95, arcs: [[-34, 34]] });
-    for (let i = 0; i < 9; i++) k.patch(ergoPath, { t0: 0.4 + i * 0.06, t1: 0.435 + i * 0.06, arcs: [[152, 208]], slot: 'body', rows: 4, grow: 1 });
-    heelPlate(k, 184.5, -144, 16, 16);
+    seat(k, 18, (q) => {
+      const p = ergoPath;
+      q.loft(p);
+      hollow(q, p);
+      // raised side panel with rows of studs, pebbled front strap
+      q.patch(p, { slot: 'body', t0: 0.36, t1: 0.95, arcs: [[22, 128], [232, 338]], grow: 0.5 });
+      q.studs(p, { t0: 0.4, t1: 0.92, span: [-0.5, 0.86], rows: 21, cols: 12, grow: 0.7 });
+      q.patch(p, { t0: 0.33, t1: 0.9, arcs: [[141, 219]], grow: 0.6 });
+      footPlate(q, p, 15.2);
+    });
   },
   standard(k) {
-    k.loft(a2Path);
-    k.patch(a2Path, { t0: 0.34, t1: 0.95, arcs: [[48, 128], [232, 312]] });
-    for (let i = 0; i < 13; i++) k.patch(a2Path, { t0: 0.3 + i * 0.05, t1: 0.325 + i * 0.05, arcs: [[-30, 30]], slot: 'body', rows: 3, cols: 8, grow: 0.7 });
+    seat(k, 28, (q) => {
+      const p = a2Path;
+      q.loft(p, { steps: 6 });
+      hollow(q, p);
+      q.patch(p, { t0: 0.4, t1: 0.95, arcs: [[44, 124], [236, 316]], grow: 0.5 });
+      ribs(q, p, { t0: 0.36, t1: 0.95, count: 15, arc: [-28, 28], grow: 0.6, cols: 8 });
+      q.loft([[14.6, -101.6, 1, 21.4, 21.2, 13.2, 3.2], [14.6, -103, 1, 20.4, 20.2, 12.2, 3.2]], { slot: 'dark', steps: 1 });
+    });
   },
   skeleton(k) {
-    k.side(
-      [[133, -43], [172, -43, 4], [176, -52, 8], [173, -64, 14], [200, -134, 7], [195, -144, 5], [162, -151, 6], [155, -144, 6], [137, -84, 20], [138, -62, 10]],
-      22, { bevel: 2.4, holes: [
-        [[147, -58, 5], [165, -58, 5], [169, -78, 4], [151, -84, 5]],
-        [[154, -92, 4], [172, -86, 4], [179, -107, 4], [161, -113, 4]],
-        [[164, -121, 4], [182, -115, 4], [189, -132, 5], [169, -139, 5]],
-      ] },
-    );
-    k.side([[168, -62, 4], [176, -60, 5], [203, -132, 5], [196, -137, 4]], 25.4, { slot: 'rubber', bevel: 3 });
-    for (let i = 0; i < 9; i++) k.side([[170 + i * 2.75, -66 - i * 7.2, 1], [178.6 + i * 2.75, -64 - i * 7.2, 2], [180 + i * 2.75, -67.6 - i * 7.2, 2], [171 + i * 2.75, -70 - i * 7.2, 1]], 22, { slot: 'rubber', bevel: 1.2 });
-    for (const s of [1, -1]) k.bolt(142, -52, s * 11, 2.4);
+    seat(k, 22, (q) => {
+      q.side(
+        [[0, 0, 1], [33, -13.3, 2], [32.6, -28, 10], [34, -50, 14], [39, -96, 5], [37, -102, 4], [-11, -102, 5], [-13, -96, 4], [-7, -87, 8], [-6, -42, 10], [-10.6, -27, 2], [-6, -14]],
+        24, { bevel: 2.6, holes: [
+          [[1.5, -31, 4], [25, -29, 4], [26, -47, 4], [1, -50, 4]],
+          [[1, -57, 4], [26.5, -54, 4], [29, -71, 4], [0.5, -74, 4]],
+          [[0, -81, 4], [30, -78, 4], [32, -94, 4], [-3, -95, 4]],
+        ] },
+      );
+      q.side([[29, -22, 2], [33.4, -24, 4], [35, -50, 12], [41, -95, 4], [36, -97, 3], [31, -50, 12]], 27.4, { slot: 'rubber', bevel: 2.6 });
+      for (let i = 0; i < 12; i++) {
+        const y = -30 - i * 5.4;
+        const x = 33.6 + Math.max(0, i - 3) * 0.7;
+        q.box(x - 3, x + 1.5, y - 1.5, y + 1.5, -10.6, 10.6, 'rubber', 1.2);
+      }
+      for (const s of [1, -1]) q.bolt(5, -9, s * 12, 2.4);
+    });
   },
   slotted(k) {
-    // machined block with diagonal cooling cuts
-    const p = ergoPath.map(([x, y, a, f, r, h]) => [x, y, a, f - 0.5, r - 1, h - 0.6, 4.6]);
-    k.loft(p);
-    beaver(k);
-    for (let i = 0; i < 8; i++) {
-      const x = 156 + i * 3.5;
-      const y = -72 - i * 8.6;
-      for (const s of [1, -1]) {
-        k.side([[x - 10, y - 3, 1.5], [x + 15, y + 5, 1.5], [x + 16.5, y + 1.4, 1.5], [x - 8.5, y - 6.6, 1.5]], 2, { z: s * 14.6, slot: 'dark', bevel: 0.4 });
+    seat(k, 18, (q) => {
+      const p = ergoPath.map(([x, y, a, f, r, h]) => [x, y, a, f, r - 0.6, h - 0.8, 4.4]);
+      q.loft(p);
+      hollow(q, p);
+      // cooling cuts follow the body from the side round to the back
+      for (let i = 0; i < 9; i++) {
+        const t = 0.4 + i * 0.057;
+        q.patch(p, { slot: 'dark', t0: t, t1: t + 0.026, arcs: [[6, 116], [244, 354]], grow: 0.12, rows: 2, cols: 20 });
       }
-    }
-    heelPlate(k, 184.5, -144, 16, 15.4);
+      ribs(q, p, { t0: 0.36, t1: 0.88, count: 10, arc: [158, 202], grow: 0.7, cols: 6 });
+      footPlate(q, p, 14.6);
+    });
   },
   stippled(k) {
-    const p = [
-      [150, -44, 0, 16, 20, 13.5, 4], [152, -56, 4, 16, 18, 14.5, 3], [155, -72, 10, 18, 16, 15.6, 2.7], [159, -90, 13, 19, 17, 16.4, 2.7],
-      [164, -110, 13, 19, 18, 16.6, 2.8], [169, -130, 13, 19, 19, 16.4, 2.9], [173, -146, 10, 20, 20, 16, 3.2],
-    ];
-    k.loft(p);
-    beaver(k);
-    k.patch(p, { t0: 0.2, t1: 0.96, arcs: [[30, 168], [192, 330]], cols: 30, rows: 30 });
-    k.patch(p, { t0: 0.3, t1: 0.96, arcs: [[-27, 27]] });
+    seat(k, 18, (q) => {
+      const p = ergoPath.map(([x, y, a, f, r, h, sq]) => [x, y, a, f, r, h + 0.5, Math.min(sq, 3.2)]);
+      q.loft(p);
+      hollow(q, p);
+      q.patch(p, { t0: 0.33, t1: 0.95, arcs: [[-20, 170], [190, 340]], cols: 40, rows: 34, grow: 0.6 });
+      footPlate(q, p, 15.4);
+    });
+  },
+  straight(k) {
+    seat(k, 25.7, (q) => {
+      q.loft(straightPath);
+      hollow(q, straightPath);
+      // moulded-in storage door at the foot
+      q.box(-1, 14, -111.2, -106.4, -13.6, 13.6, 'dark', 0.4);
+      for (let i = 0; i < 3; i++) q.box(-0.4, 13.4, -110.9 + i * 1.6, -109.9 + i * 1.6, -14.6, 14.6, 'body', 0.3);
+      q.box(-0.4, 13.4, -111.8, -110.6, -13, 13, 'body', 0.4);
+    });
+  },
+  tail(k) {
+    seat(k, 15, (q) => {
+      const p = tailPath;
+      q.loft(p);
+      hollow(q, p);
+      ribs(q, p, { t0: 0.36, t1: 0.9, count: 15, arc: [112, 248], grow: 0.7, cols: 20 });
+      q.patch(p, { slot: 'body', t0: 0.34, t1: 0.93, arcs: [[26, 98], [262, 334]], grow: 0.45 });
+      ribs(q, p, { t0: 0.42, t1: 0.9, count: 12, arc: [-20, 20], grow: 0.5, cols: 8 });
+      footPlate(q, p, 15);
+    });
+    // high tail hugging the back of the receiver
+    k.side([[160, -41], [180, -41.5, 8], [199, -23, 5], [204, -14, 2], [209, -16, 3], [206, -29, 10], [191, -50, 14], [186, -72, 6], [170, -62]], 25, { bevel: 4.5 });
   },
 };
 
@@ -686,6 +772,7 @@ function magazine(k, len, bend, { width = 22, style = 'poly', slot = 'body' } = 
       for (const s of [1, -1]) k.pin(hx, hy, 1.5, s * 8, s * (width / 2 + 0.3), 'dark');
     }
   }
+  if (style === 'neck') return;
   base((q) => {
     if (style === 'steel') q.side([[-33, 2, 1], [33, 2, 1], [33, -2.6, 1], [-33, -2.6, 1]], width + 3, { slot: 'steel', bevel: 0.8 });
     else {
@@ -696,25 +783,128 @@ function magazine(k, len, bend, { width = 22, style = 'poly', slot = 'body' } = 
   });
 }
 
+// Drums lie along the bore: their round faces look at the muzzle and the shooter.
+// Drawn around their own centre, with the neck standing on top.
+function drum(k, draw) {
+  magazine(k, 72, 0, { style: 'neck', width: 23 });
+  // feed tower and catch notch, seen when the magazine is out of the gun
+  k.box(24, 50, -23, -18.6, -7.5, 7.5, 'body', 1.4);
+  k.tube(26, 38, 4.6, { y: -18, slot: 'steel', seg: 24 });
+  k.box(52, 60, -39, -32, -11.9, -11, 'dark', 0.3);
+  k.side([[16, -24], [16, -80], [17.4, -80], [17.4, -24]], 23.5, { slot: 'dark', bevel: 0.2 });
+  draw((y, fn) => k.moved(new THREE.Matrix4().makeRotationZ(-0.09).setPosition(42 - (-22 - y) * 0.09, y, 0), fn));
+}
+
+const ringAt = (q, x, r, w = 1.6, h = 1, opts = {}) => {
+  const d = Math.sign(x);
+  q.turn([[x - d * 0.6, r - w], [x + d * h, r - w + 0.4], [x + d * h, r + w - 0.4], [x - d * 0.6, r + w]], { seg: 64, ...opts });
+};
+
+/** Long drum: smooth barrel, bevelled caps and four clasps along its length. */
+function barrelDrum(place) {
+  place(-150, (q) => {
+    q.side([[-39, 34], [-39, 64, 2], [38, 64, 2], [43, 34]], 35, { bevel: 2.4 });
+    q.side([[-42, 63, 1], [-42, 67, 1.4], [40, 67, 1.4], [40, 63, 1]], 38, { bevel: 1 });
+    q.side([[-24, 50], [-24, 61, 2], [26, 61, 2], [26, 50]], 37, { bevel: 1.4 });
+    q.moved(at(-5), (d) => {
+      d.turn([[-47, 0], [-47, 41], [-45, 44], [-34, 54.6], [-32, 55.6], [-30, 55.6], [-29.4, 54.4], [29.4, 54.4], [30, 55.6], [32, 55.6], [34, 54.6], [45, 44], [47, 41], [47, 0]], { seg: 80 });
+      for (let i = 0; i < 4; i++) {
+        const turn = PI / 4 + (i * PI) / 2;
+        d.side([[-48, 34], [-50.5, 42, 3], [-37, 59.6, 4], [37, 59.6, 4], [50.5, 42, 3], [48, 34]], 25, { bevel: 4 }).rotateX(turn);
+        for (const s of [1, -1]) {
+          // seam between cap and barrel, and the slot of the catch
+          d.box(s * 33 - 0.4, s * 33 + 0.4, 50, 59.8, -8.6, 8.6, 'dark', 0.1).rotateX(turn);
+          d.side([[s * 40, 55.9], [s * 45.4, 48.9], [s * 43, 47], [s * 38, 54]], 10, { slot: 'dark', bevel: 0 }).rotateX(turn);
+        }
+      }
+      for (const s of [1, -1]) {
+        ringAt(d, s * 47, 23, 1.2, 0.7);
+        d.tube(s > 0 ? 46.8 : -47.5, s > 0 ? 47.5 : -46.8, 21.6, { slot: 'body', seg: 64 });
+        for (const up of [1, -1]) d.box(s > 0 ? 46 : -48.4, s > 0 ? 48.4 : -46, up > 0 ? 36 : -43, up > 0 ? 43 : -36, -9, 9, 'body', 1);
+      }
+      // winding shaft and its folding lever on the front face
+      d.tube(-48.2, -47.2, 4.4, { slot: 'dark', seg: 24 });
+      d.tube(-52, -47, 2.8, { slot: 'steel', seg: 6 });
+      d.along([[8, 47, 4], [-14, 50, 8], [-33, 39, 9], [-40, 25, 4], [-34, 21, 4], [-27, 33, 8], [-12, 41, 8], [7, 38, 4]], -54, -47.4, { bevel: 1.8 });
+      d.pipe(-55.4, -50, 6.4, 3, { z: -36, y: 26 });
+    });
+  });
+}
+
+/** Wide flat drum: winding disc with six finger slots, clamps round the rim. */
+function discDrum(place) {
+  place(-145, (q) => {
+    q.side([[-26, 50], [-35, 61, 4], [-35, 66, 2], [35, 66, 2], [35, 61, 4], [26, 50]], 33, { bevel: 2.4 });
+    q.turn([[-25, 0], [-25, 48], [-28, 50], [-28, 56.6], [-25, 59], [-5, 59], [-3.6, 57], [3.6, 57], [5, 59], [25, 59], [28, 56.6], [28, 50], [25, 48], [25, 0]], { seg: 88 });
+    q.turn([[-1, 56], [-1, 57.4], [1, 57.4], [1, 56]], { slot: 'dark', seg: 88 });
+    for (let i = 0; i < 8; i++) {
+      const turn = ((i + 0.5) / 8) * 2 * PI;
+      q.side([[-30, 49], [-30.6, 57, 2], [-25, 63.4, 3], [25, 63.4, 3], [30.6, 57, 2], [30, 49]], 17, { bevel: 2.4 }).rotateX(turn);
+      q.side([[-31, 50], [-31.6, 55.6, 2], [-27, 61, 2], [27, 61, 2], [31.6, 55.6, 2], [31, 50]], 9, { bevel: 1.8 }).rotateX(turn);
+    }
+    for (const s of [1, -1]) {
+      const x = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
+      q.turn([[s * 24, 47], [s * 26.4, 46], [s * 27.4, 43], [s * 27.4, 0]], { seg: 80 });
+      for (let i = 0; i < 6; i++) {
+        const turn = (i / 6) * 2 * PI + 0.26;
+        q.along([[-7, 17, 6], [7, 17, 6], [6.4, 42, 2], [-6.4, 42, 2]], ...x(27, 32), { bevel: 1.2, holes: [[[-3, 21.5, 2.9], [3, 21.5, 2.9], [3, 39.4, 1], [-3, 39.4, 1]]] }).rotateX(turn);
+        q.along([[-3.4, 21], [3.4, 21], [3.4, 40], [-3.4, 40]], ...x(27.2, 27.9), { bevel: 0, slot: 'dark' }).rotateX(turn);
+        for (let j = 0; j < 3; j++) q.box(...x(26.8, 29.4), 25 + j * 5.4, 28.4 + j * 5.4, 6.6, 12.4, 'body', 0.8).rotateX(turn);
+      }
+      ringAt(q, s * 27.4, 14.6, 1.1, 1.6);
+      ringAt(q, s * 27.4, 9.4, 0.8, 2);
+      q.tube(...x(27, 30), 7, { seg: 40 });
+      q.tube(...x(29.8, 30.5), 3.6, { slot: 'bolt', seg: 24 });
+      q.tube(...x(30.3, 30.8), 1.8, { slot: 'dark', seg: 6 });
+    }
+  });
+}
+
+/** Slim drum: screwed rim, round cover with six pebbled segments. */
+function slimDrum(place) {
+  place(-147, (q) => {
+    q.side([[-20, 42], [-34, 60, 8], [-34, 67, 2], [34, 67, 2], [34, 60, 8], [18, 42]], 30, { bevel: 2.6 });
+    q.side([[4, 56], [4, 63, 1.4], [18, 63, 1.4], [18, 56]], 31.4, { bevel: 0.8 });
+    q.turn([[-24, 0], [-24, 42], [-22, 47], [-17, 52.6], [-15, 53.4], [16, 53.4], [18, 52.4], [21, 49], [21, 0]], { seg: 80 });
+    q.turn([[14.6, 53], [14.8, 53.7], [15.6, 53.7], [15.8, 53]], { slot: 'dark', seg: 80 });
+    for (let i = 0; i < 6; i++) {
+      const turn = ((i + 0.5) / 6) * 2 * PI;
+      q.side([[-24, 40], [-24.6, 46, 2], [-18, 54.6, 2], [-8, 54.6, 2], [-8, 40]], 12, { bevel: 2 }).rotateX(turn);
+      const y = Math.cos(turn) * 45.6;
+      const z = Math.sin(turn) * 45.6;
+      q.tube(-25.6, -23, 2.7, { y, z, slot: 'steel', seg: 20 });
+      q.tube(-25.9, -25.4, 1.4, { y, z, slot: 'dark', seg: 6 });
+    }
+    q.turn([[-23, 40], [-26, 39], [-28, 36.6], [-28, 0]], { seg: 72 });
+    const arc = (r0, r1, a0, a1) => {
+      const pts = [];
+      for (let i = 0; i <= 8; i++) pts.push([Math.sin(a0 + ((a1 - a0) * i) / 8) * r1, Math.cos(a0 + ((a1 - a0) * i) / 8) * r1]);
+      for (let i = 8; i >= 0; i--) pts.push([Math.sin(a0 + ((a1 - a0) * i) / 8) * r0, Math.cos(a0 + ((a1 - a0) * i) / 8) * r0]);
+      return pts;
+    };
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 2 * PI;
+      q.along(arc(22, 33.5, a + 0.1, a + 0.95), -29.4, -27.4, { bevel: 0.6 });
+      for (let r = 25; r < 32; r += 3) for (let j = 0; j < 7; j++) {
+        const b = a + 0.2 + j * 0.108;
+        q.box(-29.9, -29, Math.cos(b) * r - 0.6, Math.cos(b) * r + 0.6, Math.sin(b) * r - 0.6, Math.sin(b) * r + 0.6, 'dark', 0.2);
+      }
+    }
+    ringAt(q, -28, 17.6, 1.2, 1.4);
+    q.tube(-29, -27.6, 15, { seg: 56 });
+    ringAt(q, 21, 34, 1.6, 1);
+    q.box(-10, 8, -57, -51, -5, 5, 'steel', 1.4);
+  });
+}
+
 export const magazines = {
   poly30: (k) => magazine(k, 190, 0.5),
   poly20: (k) => magazine(k, 132, 0.28),
   steel30: (k) => magazine(k, 186, 0.46, { style: 'steel', width: 21 }),
   clear30: (k) => magazine(k, 186, 0.46, { style: 'clear', width: 23 }),
-  drum(k) {
-    magazine(k, 74, 0, { style: 'steel' });
-    const turn = new THREE.Matrix4().makeRotationY(PI / 2).setPosition(33, -142, 0);
-    k.moved(turn, (q) => {
-      q.turn([[-32, 0], [-32, 48], [-27, 55], [27, 55], [32, 48], [32, 0]], { seg: 72 });
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < 12; i++) q.box(s * 33 - 2, s * 33 + 2, 18, 46, -2.6, 2.6, 'body', 1.2).rotateX((i / 12) * 2 * PI);
-        q.pipe(s * 33 - 2.5, s * 33 + 2.5, 18.5, 12);
-        q.tube(s > 0 ? 30 : -37, s > 0 ? 37 : -30, 11, { slot: 'steel' });
-        q.pipe(s * 32 - 2, s * 32 + 2, 50, 45);
-      }
-      q.knurl(-25, 25, 54.6, 30, { size: 3 });
-    });
-  },
+  drum: (k) => drum(k, barrelDrum),
+  discdrum: (k) => drum(k, discDrum),
+  slimdrum: (k) => drum(k, slimDrum),
 };
 
 /* ---------- accessories: y = 0 is the rail face ---------- */
@@ -1036,16 +1226,25 @@ function foot(k, x0, x1) {
 
 export const foregrips = {
   angled(k) {
-    foot(k, -50, 48);
-    // ramp with a palm swell and a thumb shelf at the back
-    k.loft([
-      [-64, -8, 78, 4, 4, 9, 3], [-50, -12, 78, 8, 9, 13, 3.2], [-22, -18, 76, 14, 14, 14.5, 3], [8, -25, 74, 21, 20, 15, 2.8],
-      [30, -30, 80, 26, 25, 14.5, 3], [44, -28, 92, 24, 23, 13, 3.2], [52, -20, 100, 14, 15, 11, 3.2],
-    ], { steps: 8 });
+    // rail section on the handguard, and the long channel that slides over it
+    k.rail(-58, 58, 8, { slot: 'steel', turnX: PI });
+    k.along([[-15.6, -14, 3], [15.6, -14, 3], [15.6, -0.6, 1.4], [11.3, -0.6], [11.3, -8.8], [-11.3, -8.8], [-11.3, -0.6], [-15.6, -0.6, 1.4]], -68, 68, { bevel: 0.8 });
+    // finger hook in front, ramp deepening to the rear, open triangle behind it
+    k.side(
+      [[-67, -9], [68, -9], [69, -14, 2], [66.5, -53, 7], [57, -58, 6], [49, -55, 6], [-43, -18.6, 10], [-49, -17.6, 3], [-54, -27.4, 3], [-62, -27.4, 3], [-68, -14, 3]],
+      27, { bevel: 2.6, holes: [[[14, -18], [58, -18, 4], [56.6, -42, 4], [47.6, -37, 5]]] },
+    );
+    const swell = [[-38, -18.6, 68, 4, 3, 9, 2.6], [-22, -24.6, 68, 6, 5, 14, 2.6], [2, -33.4, 68, 8, 6, 17, 2.6], [26, -42.6, 68, 8, 5, 17, 2.7], [44, -50.4, 70, 6, 3.6, 15, 2.8], [54, -54, 74, 3.6, 3, 11.6, 3]];
+    k.loft(swell);
+    ribs(k, swell, { t0: 0.1, t1: 0.9, count: 24, arc: [128, 232], grow: 0.7, cols: 16 });
     for (const s of [1, -1]) {
-      k.side([[-38, -13, 4], [-36, -9, 3], [34, -11, 4], [33, -42, 8], [22, -42, 8]], 2, { z: s * 14.6, slot: 'stipple', bevel: 0.8 });
+      for (const [x, y] of [[60.5, -15.6], [58, -49.6], [-58, -21.6]]) k.bolt(x, y, s * 13.2, 3);
+      for (let i = 0; i < 5; i++) k.side([[-14 + i * 3.4, -17.4 - i * 1.7], [12 + i * 3.6, -17.4 - i * 1.7], [12.6 + i * 3.6, -18.3 - i * 1.7], [-13 + i * 3.4, -18.3 - i * 1.7]], 1, { z: s * 13.8, bevel: 0.2 });
+      for (const x of [-36, 37]) k.box(x - 6, x + 6, -7.6, -5.6, s > 0 ? 15 : -15.9, s > 0 ? 15.9 : -15, 'dark', 0.2);
+      k.pin(2, -7.6, 6.4, s * 14, s * 17, 'body');
     }
-    for (let i = 0; i < 7; i++) k.box(-34 + i * 8, -30 + i * 8, -22.5 - i * 3.1, -18 - i * 3.1, -11, 11, 'body', 1.4);
+    k.pin(2, -7.6, 4.6, 16, 20.4, 'steel');
+    k.pin(2, -7.6, 2.2, 20.2, 20.7, 'dark');
   },
   vertical(k) {
     foot(k, -22, 22);
