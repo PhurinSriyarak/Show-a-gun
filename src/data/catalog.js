@@ -5,6 +5,7 @@
 // model  OR a .glb in /public, with `fit` telling where it sits
 //        (position in mm, rotation in degrees, scale). See README.
 // credit key in credits.js when someone else made the model
+// cal    9 for 9mm lowers and magazines; parts only pair with the same cal
 import * as S from '../three/shapes';
 
 export const COLORS = [
@@ -34,6 +35,7 @@ export const CATEGORIES = [
       p(1, 'forged', 'โครงล่างมาตรฐาน', 'Forged lower', S.lowers.forged),
       p(2, 'billet', 'โครงล่างเซาะร่อง', 'Billet lower', S.lowers.billet),
       p(3, 'skeleton', 'โครงล่างเจาะเบา', 'Skeleton lower', S.lowers.skeleton),
+      p(4, 'pistol', 'โครงล่าง 9mm', '9mm lower', S.lowers.pistol, { cal: 9 }),
     ],
   },
   {
@@ -74,6 +76,9 @@ export const CATEGORIES = [
       p(5, 'le', 'พานท้ายทรง M4', 'M4-style stock', S.stocks.le),
       p(6, 'sniper', 'พานท้ายสไนเปอร์', 'Precision stock', S.stocks.sniper),
       p(7, 'riser', 'พานท้ายมีรองแก้ม', 'Stock with cheek rest', S.stocks.riser),
+      p(8, 'comb', 'พานท้ายสไนเปอร์โครงโปร่ง', 'Open-frame precision stock', S.stocks.comb),
+      p(9, 'bagrest', 'พานท้ายโครงใหญ่ฐานราบ', 'Flat-foot frame stock', S.stocks.bagrest),
+      p(10, 'marksman', 'พานท้ายสไนเปอร์ปรับละเอียด', 'Dial-adjust precision stock', S.stocks.marksman),
     ],
   },
   {
@@ -144,6 +149,8 @@ export const CATEGORIES = [
       p(5, 'clear30', 'แม็กใสเห็นลูก BB', 'Clear magazine with BBs', S.magazines.clear30),
       p(6, 'discdrum', 'แม็กดรัมหน้าจาน', 'Disc-face drum', S.magazines.discdrum),
       p(7, 'slimdrum', 'แม็กดรัมบาง', 'Slim drum', S.magazines.slimdrum),
+      p(8, 'nine', 'แม็ก 9mm ยาว', '9mm stick magazine', S.magazines.nine, { cal: 9 }),
+      p(9, 'ninedrum', 'แม็กดรัม 9mm', '9mm drum', S.magazines.ninedrum, { cal: 9 }),
     ],
   },
   {

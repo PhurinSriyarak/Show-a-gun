@@ -18,7 +18,9 @@ export function baseX(build, cat) {
   return def.at({ len: findPart('handguard', build.handguard.id).len }, findPart(cat, build[cat].id));
 }
 
-/** Keep a build physically sensible; reports the barrel it had to change. */
+const sameCal = (a, b) => (a.cal || 0) === (b.cal || 0);
+
+/** Keep a build physically sensible; reports the part it had to change. */
 export function settle(build, changed) {
   const next = { ...build };
   let note = null;
@@ -31,6 +33,15 @@ export function settle(build, changed) {
       fix === 'barrel'
         ? list.find((b) => b.len >= hg.len + 10)
         : [...list].sort((a, b) => b.len - a.len).find((h) => h.len + 10 <= barrel.len);
+    next[fix] = { ...next[fix], id: fit.id };
+    note = { cat: fix, part: fit };
+  }
+  const lower = findPart('lower', next.lower.id);
+  const magazine = findPart('magazine', next.magazine.id);
+  if (!sameCal(lower, magazine)) {
+    // the part just picked wins, the other one follows
+    const [fix, keep] = changed === 'magazine' ? ['lower', magazine] : ['magazine', lower];
+    const fit = CATEGORY[fix].parts.find((x) => sameCal(x, keep));
     next[fix] = { ...next[fix], id: fit.id };
     note = { cat: fix, part: fit };
   }
@@ -87,7 +98,7 @@ export function randomBuild() {
   const build = {};
   for (const c of CATEGORIES) {
     const bare = c.parts[0].id === 'none' && Math.random() < (c.id === 'optic' ? 0.08 : 0.5);
-    const part = bare ? c.parts[0] : any(c.parts.filter((x) => x.id !== 'none'));
+    const part = bare ? c.parts[0] : any(c.parts.filter((x) => x.id !== 'none' && (c.id !== 'magazine' || sameCal(x, findPart('lower', build.lower.id)))));
     build[c.id] = { id: part.id, color: ['stock', 'grip', 'foregrip', 'magazine', 'handstop', 'cover'].includes(c.id) ? accent : main };
   }
   if (['barrel', 'trigger', 'muzzle', 'optic'].some((c) => build[c].color === 'white')) {

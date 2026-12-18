@@ -5,7 +5,13 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Closed outline from [x, y, cornerRadius?] points. */
-export function outline(points, Type = THREE.Shape) {
+export function outline(list, Type = THREE.Shape) {
+  // Always run anticlockwise: three.js only turns holes the right way round then.
+  const area = list.reduce((sum, p, i) => {
+    const q = list[(i + 1) % list.length];
+    return sum + p[0] * q[1] - q[0] * p[1];
+  }, 0);
+  const points = area < 0 ? [...list].reverse() : list;
   const s = new Type();
   const n = points.length;
   points.forEach((p, i) => {
@@ -30,6 +36,23 @@ export function outline(points, Type = THREE.Shape) {
   });
   s.closePath();
   return s;
+}
+
+/**
+ * A bevel wider than a corner's radius folds the edge over itself, and three.js
+ * then fills in cut-outs. Open those corners up before extruding.
+ */
+function roomFor(bevel, list, hole = false) {
+  const n = list.length;
+  const cross = list.map((p, i) => {
+    const [a, b] = [list[(i - 1 + n) % n], list[(i + 1) % n]];
+    return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
+  });
+  const area = list.reduce((sum, p, i) => sum + p[0] * list[(i + 1) % n][1] - list[(i + 1) % n][0] * p[1], 0);
+  return list.map((p, i) => {
+    const outward = cross[i] * area > 0;
+    return p[2] && outward !== hole ? [p[0], p[1], Math.max(p[2], bevel * 1.5)] : p;
+  });
 }
 
 const sectionAt = (list, t) => {
@@ -87,8 +110,8 @@ export class Kit {
 
   /** Side profile (XY) extruded across the width (Z). */
   side(points, width, { slot, bevel = 1.2, holes = [], z = 0 } = {}) {
-    const shape = outline(points);
-    shape.holes = holes.map((h) => outline(h, THREE.Path));
+    const shape = outline(holes.length ? roomFor(bevel, points) : points);
+    shape.holes = holes.map((h) => outline(roomFor(bevel, h, true), THREE.Path));
     const g = new THREE.ExtrudeGeometry(shape, {
       depth: width - bevel * 2,
       bevelEnabled: bevel > 0,
@@ -105,8 +128,8 @@ export class Kit {
   /** Cross-section given as [z, y, r?] extruded along X. */
   along(points, x0, x1, { slot, bevel = 0.6, holes = [] } = {}) {
     const flip = (list) => list.map(([z, y, r]) => [-z, y, r]);
-    const shape = outline(flip(points));
-    shape.holes = holes.map((h) => outline(flip(h), THREE.Path));
+    const shape = outline(flip(holes.length ? roomFor(bevel, points) : points));
+    shape.holes = holes.map((h) => outline(flip(roomFor(bevel, h, true)), THREE.Path));
     const g = new THREE.ExtrudeGeometry(shape, {
       depth: x1 - x0 - bevel * 2,
       bevelEnabled: bevel > 0,
@@ -264,6 +287,57 @@ export class Kit {
         }
       }
     }
+  }
+
+  /**
+   * Thin shell folded over the top of something, like a cheek piece.
+   * hem     [[x, y], ...] lower edge of both skirts, front to rear
+   * top     crown height, `spring` where the skirts start to curve in
+   */
+  drape(hem, { half, top, spring, thick = 2.6, square = 2.4, soft = 4, slot } = {}) {
+    const [x0, x1] = [hem[0][0], hem[hem.length - 1][0]];
+    const raw = (x) => {
+      const i = Math.max(1, hem.findIndex((p) => p[0] >= Math.min(x, x1)));
+      const [a, b] = [hem[i - 1], hem[i]];
+      return a[1] + ((b[1] - a[1]) * (Math.max(x, x0) - a[0])) / (b[0] - a[0] || 1);
+    };
+    // rounded corners: average the hem over a few millimetres
+    const low = (x) => [-1, -0.5, 0, 0.5, 1].reduce((sum, d) => sum + raw(x + d * soft), 0) / 5;
+    const arch = (x, inset) => {
+      const [w, h, y] = [half - inset, top - spring - inset, low(x) + (inset > 0.8 ? 0.5 : 0)];
+      const line = [[w - 0.9, y], [w, y + 1.2]];
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI;
+        const e = 2 / square;
+        line.push([Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * w, Math.max(y + 1.3, spring) + Math.sin(a) ** e * (h + Math.min(0, spring - y - 1.3))]);
+      }
+      return [...line, [-w, y + 1.2], [-w + 0.9, y]].map(([z, yy]) => [x, yy, z]);
+    };
+    const n = Math.ceil((x1 - x0) / 2);
+    const xs = [x0, x0 + 0.5, ...Array.from({ length: n }, (_, i) => x0 + 1.2 + ((x1 - x0 - 2.4) * i) / (n - 1)), x1 - 0.5, x1];
+    const edge = (x) => Math.max(0, 1 - Math.min(x - x0, x1 - x) / 1.2) * 0.9;
+    const skins = [xs.map((x) => arch(x, edge(x))), xs.map((x) => arch(x, thick))];
+    const pos = [];
+    const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...b, ...d, ...c);
+    skins.forEach((skin, inner) => {
+      for (let i = 0; i + 1 < skin.length; i++) for (let j = 0; j + 1 < skin[i].length; j++) {
+        const [a, b, c, d] = [skin[i][j], skin[i][j + 1], skin[i + 1][j], skin[i + 1][j + 1]];
+        if (inner) quad(b, a, d, c);
+        else quad(a, b, c, d);
+      }
+    });
+    const [out, inn] = skins;
+    const last = out.length - 1;
+    const tip = out[0].length - 1;
+    for (let j = 0; j < tip; j++) {
+      quad(inn[0][j], inn[0][j + 1], out[0][j], out[0][j + 1]);
+      quad(out[last][j], out[last][j + 1], inn[last][j], inn[last][j + 1]);
+    }
+    for (let i = 0; i < last; i++) {
+      quad(inn[i][0], out[i][0], inn[i + 1][0], out[i + 1][0]);
+      quad(out[i][tip], inn[i][tip], out[i + 1][tip], inn[i + 1][tip]);
+    }
+    return this.add(toCreasedNormals(fromTriangles(pos), 0.6), slot);
   }
 
   /** Socket-head bolt seen from the side (axis across the width). */
