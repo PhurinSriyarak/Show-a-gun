@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { CATEGORIES } from '../data/catalog';
-import { CREDITS, TOOLS } from '../data/credits';
+import { CREDITS, FIGURE_CREDIT, TOOLS } from '../data/credits';
+import { FIGURE } from '../three/figure';
 import { Thumb } from './ui';
 
 const PARTS = CATEGORIES.flatMap((c) => c.parts.filter((x) => x.id !== 'none').map((part) => ({ cat: c, part })));
@@ -18,6 +19,7 @@ function Entry({ t, lang, credit, parts }) {
         {credit.source && <> · {credit.source}</>}
         {credit.license && <> · <Out href={credit.license.url}>{credit.license.label}</Out></>}
       </p>
+      {credit.character && <p><Out href={credit.character.url}>{credit.character.label}</Out></p>}
       {parts ? (
         <>
           <ul className="used">
@@ -58,6 +60,13 @@ export default function Credits({ t, lang, onClose }) {
             <p>{t('creditsOwnNote').replace('{n}', own)}</p>
           </li>
         </ul>
+
+        {FIGURE && (
+          <>
+            <h2>{t('creditsFigure')}</h2>
+            <ul className="entries"><Entry t={t} lang={lang} credit={FIGURE_CREDIT} /></ul>
+          </>
+        )}
 
         {planned.length > 0 && (
           <>

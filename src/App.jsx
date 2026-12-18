@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Camera, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
-  Redo2, RefreshCw, Repeat, RotateCcw, Search, Share2, Sun, Undo2,
+  PersonStanding, Redo2, RefreshCw, Repeat, RotateCcw, Search, Share2, Sun, Undo2,
 } from 'lucide-react';
 import Viewer from './components/Viewer';
 import Exploded from './components/Exploded';
@@ -14,6 +14,7 @@ import { DEFAULT_BUILD, decode, encode, randomBuild, settle, slideRange } from '
 import { translator } from './lib/i18n';
 import { storage, useHistory } from './lib/store';
 import { assemble, MM } from './three/assemble';
+import { FIGURE, loadFigure } from './three/figure';
 import { Box3 } from 'three';
 
 const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || DEFAULT_BUILD;
@@ -34,6 +35,8 @@ export default function App() {
   const [positioning, setPositioning] = useState(false);
   const [moveCat, setMoveCat] = useState(null);
   const [comparing, setComparing] = useState(false);
+  const [figure, setFigure] = useState(null);
+  const [holding, setHolding] = useState(false);
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState({ width: 1000, height: 600 });
   const [credits, setCredits] = useState(() => location.hash === '#credits');
@@ -94,6 +97,20 @@ export default function App() {
     if (note) say(`${t('swapped')} ${note.part[lang]}`);
   };
   const setPart = (id, partId) => change(id, { id: partId, ...(partId === 'none' ? { dx: undefined, side: undefined } : {}) });
+  const toggleHold = async () => {
+    closeAll();
+    setHolding(!holding);
+    if (holding || figure) return;
+    say(t('holdLoading'));
+    try {
+      setFigure(await loadFigure());
+      setToast(null);
+    } catch (error) {
+      console.warn('Could not load the figure', error);
+      setHolding(false);
+      say(t('holdFailed'));
+    }
+  };
   const load = (b) => {
     set(b);
     closeAll();
@@ -148,6 +165,7 @@ export default function App() {
   const actions = [
     [Dices, 'random', () => { closeAll(); set(randomBuild()); }],
     [Layers, 'details', () => { const open = !exploded; closeAll(); setCat(null); setPositioning(false); setExploded(open); }, exploded],
+    ...(FIGURE ? [[PersonStanding, 'hold', toggleHold, holding]] : []),
     [Camera, 'photo', () => setDialog('photo')],
     [Share2, 'share', () => setDialog('share')],
     [Bookmark, 'saves', () => setDialog('saves')],
@@ -200,6 +218,7 @@ export default function App() {
           <Viewer
             ref={viewer}
             build={comparing ? DEFAULT_BUILD : build}
+            figure={holding ? figure : null}
             exploded={exploded}
             movable={activeMove}
             onShift={shift}
@@ -258,7 +277,7 @@ export default function App() {
       {dialog === 'search' && <SearchDialog {...common} onBuild={load} onPart={(c, id) => { setPart(c, id); openCat(c); }} />}
       {dialog === 'share' && <ShareDialog {...common} />}
       {dialog === 'saves' && <SavesDialog {...common} onBuild={load} />}
-      {dialog === 'photo' && <PhotoDialog {...common} />}
+      {dialog === 'photo' && <PhotoDialog {...common} figure={holding ? figure : null} />}
       <p className="toast" role="status" data-on={!!toast}>{toast?.text}</p>
     </div>
   );

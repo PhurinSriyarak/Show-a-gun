@@ -4,10 +4,14 @@ import { OrbitControls } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { assemble, modelStore, MM } from '../three/assemble';
-import { fitDistance, makeEnvironment, softenShadow, tuneRenderer } from '../three/studio';
+import { holdBuild } from '../three/hold';
+import { aimSun, fitDistance, makeEnvironment, softenShadow, tuneRenderer } from '../three/studio';
 import { CATEGORY } from '../data/catalog';
 
 const HOME = { az: -0.28, pol: 1.44 };
+const HELD = { az: -0.5, pol: 1.48 }; // when the figure is holding the gun
+// the figure is best seen from its right, where the face and trigger hand are
+const startSide = (held) => (held ? -1 : 1);
 gsap.ticker.lagSmoothing(0); // keep camera moves on real time even on slow machines
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -28,7 +32,18 @@ const boxAt = (root, t) => {
   return new THREE.Box3().setFromObject(root);
 };
 
-function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLabels }) {
+/** The figure posed around the build. It follows a moment later, so dragging parts stays smooth. */
+function useHeld(figure, build, models) {
+  const [held, setHeld] = useState(null);
+  useEffect(() => {
+    if (!figure) return undefined;
+    const id = setTimeout(() => setHeld(holdBuild(figure, build)), 80);
+    return () => clearTimeout(id);
+  }, [figure, build, models]);
+  return figure ? held : null;
+}
+
+function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPick, onLabels }) {
   const { gl, scene, camera, size, invalidate } = useThree();
   const controls = useRef(null);
   const sun = useRef(null);
@@ -38,16 +53,17 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
   // `models` changes when a .glb finishes loading, which means: build it again
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const root = useMemo(() => assemble(build), [build, models]);
+  const held = useHeld(figure, build, models);
   const latest = useRef({});
 
   useLayoutEffect(() => {
-    latest.current = { root, exploded, size };
-    place(root, motion.current.t);
+    latest.current = { root, exploded, size, held };
     const box = boxAt(root, 0);
     place(root, motion.current.t);
-    floor.current.position.y = box.min.y - 0.25;
+    floor.current.position.y = held ? held.floor : box.min.y - 0.25;
+    aimSun(sun.current, held ? { center: held.box.getCenter(new THREE.Vector3()), reach: 11 } : { center: new THREE.Vector3() });
     invalidate();
-  }, [root, exploded, size, invalidate]);
+  }, [root, exploded, size, held, invalidate]);
 
   useEffect(() => {
     const env = makeEnvironment(gl);
@@ -76,11 +92,12 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
   const frame = useCallback(
     ({ az, pol, instant } = {}) => {
       const m = motion.current;
-      const { root: r, exploded: open, size: s } = latest.current;
+      const { root: r, exploded: open, size: s, held: h } = latest.current;
       const c = controls.current;
       if (!c) return;
       const end = open ? 1 : 0;
-      const box = boxAt(r, end);
+      // a tall screen has room for the whole figure
+      const box = h && !open ? (s.height > s.width ? h.box : h.view) : boxAt(r, end);
       place(r, m.t);
       const roomy = s.width > 720;
       const goal = open ? { az: 0, pol: Math.PI / 2 - 0.03 } : { az: az ?? c.getAzimuthalAngle(), pol: pol ?? c.getPolarAngle() };
@@ -118,30 +135,49 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
     [camera, invalidate, layoutLabels, onLabels],
   );
 
+  const goHome = useCallback(
+    (more) => {
+      const { az, pol } = latest.current.held ? HELD : HOME;
+      frame({ az: motion.current.side > 0 ? az : Math.PI - az, pol, ...more });
+    },
+    [frame],
+  );
+
   const wasOpen = useRef(false);
   useEffect(() => {
     const changed = wasOpen.current !== exploded;
     wasOpen.current = exploded;
-    frame(changed && !exploded ? { az: HOME.az * motion.current.side + (motion.current.side < 0 ? Math.PI : 0), pol: HOME.pol } : {});
-  }, [exploded, frame]);
+    if (changed && !exploded) goHome();
+    else frame();
+  }, [exploded, frame, goHome]);
+
+  // step back when someone picks the gun up, and in again when they leave
+  const wasHeld = useRef(false);
+  useEffect(() => {
+    if (wasHeld.current !== !!held) {
+      motion.current.side = startSide(held);
+      goHome();
+    }
+    wasHeld.current = !!held;
+  }, [held, goHome]);
 
   // keep the build in frame when the stage or the overall length changes
   const first = useRef(true);
   const span = Math.round(useMemo(() => boxAt(root, 0).getSize(new THREE.Vector3()).length() * 4, [root]));
   useEffect(() => {
-    frame(first.current ? { ...HOME, instant: true } : { instant: motion.current.tween === null && latest.current.exploded });
+    if (first.current) goHome({ instant: true });
+    else frame({ instant: motion.current.tween === null && latest.current.exploded });
     first.current = false;
-  }, [size.width, size.height, span, frame]);
+  }, [size.width, size.height, span, frame, goHome]);
 
   useImperativeHandle(ref, () => ({
     reset() {
-      motion.current.side = 1;
-      frame(HOME);
+      motion.current.side = startSide(latest.current.held);
+      goHome();
     },
     flip() {
-      const m = motion.current;
-      m.side *= -1;
-      frame({ az: m.side > 0 ? HOME.az : Math.PI - HOME.az, pol: HOME.pol });
+      motion.current.side *= -1;
+      goHome();
     },
     pan(dx, dy) {
       const c = controls.current;
@@ -194,7 +230,7 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
   return (
     <>
       <directionalLight ref={sun} position={[-2, 9, 5]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]}>
-        <orthographicCamera attach="shadow-camera" args={[-7, 7, 6, -6, 0.5, 24]} />
+        <orthographicCamera attach="shadow-camera" />
       </directionalLight>
       <directionalLight position={[2, 5, -8]} intensity={1.1} />
       <mesh ref={floor} rotation-x={-Math.PI / 2} receiveShadow visible={!exploded}>
@@ -213,6 +249,7 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
       >
         <primitive object={root} />
       </group>
+      {held && !exploded && <primitive object={held.mesh} />}
       <OrbitControls
         ref={controls}
         makeDefault
@@ -222,7 +259,7 @@ function Rig({ ref, build, exploded, movable, onShift, onShiftEnd, onPick, onLab
         enableZoom={!exploded}
         minDistance={4}
         maxDistance={70}
-        maxPolarAngle={Math.PI * 0.62}
+        maxPolarAngle={Math.PI * (held && !exploded ? 0.52 : 0.62)}
         onStart={() => {
           if (!exploded) motion.current.tween?.kill();
         }}

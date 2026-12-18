@@ -129,7 +129,7 @@ export function SavesDialog({ t, lang, build, onClose, onBuild, say }) {
 
 const GROUNDS = { bgStudio: '#d5d9dc', bgDark: '#1a1e22', bgNone: null };
 
-export function PhotoDialog({ t, build, onClose }) {
+export function PhotoDialog({ t, build, figure, onClose }) {
   const [width, setWidth] = useState(1600);
   const [ground, setGround] = useState('bgStudio');
   const [shots, setShots] = useState({});
@@ -141,14 +141,14 @@ export function PhotoDialog({ t, build, onClose }) {
       for (const a of ANGLES) {
         await new Promise((r) => setTimeout(r, 30));
         if (!on) return;
-        urls[a.id] = await photo(build, a, width, GROUNDS[ground]);
+        urls[a.id] = await photo(build, a, width, GROUNDS[ground], figure);
         if (on) setShots({ key, urls: { ...urls } });
       }
     })();
     return () => {
       on = false;
     };
-  }, [key, build, width, ground]);
+  }, [key, build, figure, width, ground]);
   const urls = shots.key === key ? shots.urls : {};
   const done = Object.keys(urls).length === ANGLES.length;
   const save = (id) => {
