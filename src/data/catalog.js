@@ -4,6 +4,7 @@
 // build  shape from src/three/shapes.js
 // model  OR a .glb in /public, with `fit` telling where it sits
 //        (position in mm, rotation in degrees, scale). See README.
+// credit key in credits.js when someone else made the model
 import * as S from '../three/shapes';
 
 export const COLORS = [
@@ -82,6 +83,7 @@ export const CATEGORIES = [
       p(2, 'standard', 'กริปมาตรฐาน', 'Standard grip', S.grips.standard),
       p(3, 'skeleton', 'กริปโครงเปลือย', 'Skeleton grip', S.grips.skeleton),
       p(4, 'gwh15', 'กริป GWH-15', 'GWH-15 grip', null, {
+        credit: 'gwh15',
         model: 'models/parts/grip/GWH-15_Rifle_Grip.glb',
         fit: { position: [205, -147, 15.4], rotation: [90, 0, 180], scale: 1 },
       }),

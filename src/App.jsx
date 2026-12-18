@@ -6,6 +6,7 @@ import {
 import Viewer from './components/Viewer';
 import Exploded from './components/Exploded';
 import { FitPanel, PartPanel, PositionPanel, Rail } from './components/Panels';
+import Credits from './components/Credits';
 import { PhotoDialog, SavesDialog, SearchDialog, ShareDialog } from './components/Dialogs';
 import { IconButton } from './components/ui';
 import { CATEGORIES, findPart } from './data/catalog';
@@ -35,6 +36,7 @@ export default function App() {
   const [comparing, setComparing] = useState(false);
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState({ width: 1000, height: 600 });
+  const [credits, setCredits] = useState(() => location.hash === '#credits');
   const viewer = useRef(null);
   const stage = useRef(null);
   const t = translator(lang);
@@ -53,6 +55,7 @@ export default function App() {
   }, [build]);
   useEffect(() => {
     const read = () => {
+      setCredits(location.hash === '#credits');
       const b = decode(location.hash);
       if (b) set(b);
     };
@@ -68,6 +71,11 @@ export default function App() {
     const ro = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
     ro.observe(stage.current);
     return () => ro.disconnect();
+  }, []);
+
+  const closeCredits = useCallback(() => {
+    window.history.replaceState(null, '', location.pathname + location.search);
+    setCredits(false);
   }, []);
 
   const closeAll = () => {
@@ -103,6 +111,10 @@ export default function App() {
     const onKey = (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      if (credits) {
+        if (k === 'escape') closeCredits();
+        return;
+      }
       if (mod && k === 'k') {
         e.preventDefault();
         setDialog('search');
@@ -131,7 +143,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog, exploded, positioning, undo, redo]);
+  }, [credits, closeCredits, dialog, exploded, positioning, undo, redo]);
 
   const actions = [
     [Dices, 'random', () => { closeAll(); set(randomBuild()); }],
@@ -221,6 +233,7 @@ export default function App() {
                   onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current.requestFullscreen?.())?.catch(() => {})}
                 />
               </div>
+              <a className="credit-link" href="#credits">{t('credits')}</a>
               {!positioning && <p className="hint">{comparing ? t('comparing') : t('hint')}</p>}
               {positioning && (
                 <PositionPanel
@@ -241,6 +254,7 @@ export default function App() {
           {import.meta.env.DEV && <FitPanel key={findPart('grip', build.grip.id).id} build={build} />}
         </div>
       </main>
+      {credits && <Credits t={t} lang={lang} onClose={closeCredits} />}
       {dialog === 'search' && <SearchDialog {...common} onBuild={load} onPart={(c, id) => { setPart(c, id); openCat(c); }} />}
       {dialog === 'share' && <ShareDialog {...common} />}
       {dialog === 'saves' && <SavesDialog {...common} onBuild={load} />}

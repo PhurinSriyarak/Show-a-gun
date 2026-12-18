@@ -69,6 +69,22 @@ const TEXT = {
   center: ['กลับตำแหน่งเดิม', 'Back to default'],
   dragNote: ['ลากชิ้นส่วนบนโมเดลได้เลยขณะเปิดแผงนี้', 'You can drag the part on the model while this is open.'],
   noMovable: ['ชุดนี้ยังไม่มีชิ้นที่เลื่อนได้ ลองใส่ศูนย์เล็ง ไฟฉาย หรือกริปหน้า', 'Nothing here can slide yet. Add an optic, light or foregrip.'],
+  credits: ['เครดิตผู้ทำโมเดล', 'Model credits'],
+  backToBuilder: ['กลับไปแต่งปืน', 'Back to the builder'],
+  creditsIntro: [
+    'ขอบคุณทุกคนที่แบ่งปันโมเดล 3D ให้นำมาใช้ เว็บนี้เป็นโปรเจคฝึกทำ ไม่ได้ใช้เชิงพาณิชย์',
+    'Thank you to everyone who shared their 3D models. This site is a non-commercial learning project.',
+  ],
+  creditsLive: ['โมเดลที่ใช้ในเว็บ', 'Models on this site'],
+  creditsOwn: ['ชิ้นส่วนอื่นทั้งหมด', 'All other parts'],
+  creditsOwnNote: ['{n} แบบ ปั้นด้วยโค้ดในโปรเจคนี้', '{n} designs, modelled in code for this project'],
+  creditsPlanned: ['โมเดลที่เตรียมนำมาใช้', 'Planned models'],
+  creditsPlannedNote: ['ยังไม่อยู่ในเว็บ แต่เลือกไว้แล้วเพราะผู้ทำอนุญาตให้ใช้ได้', 'Not on the site yet. Chosen because their authors allow reuse.'],
+  creditsTools: ['เครื่องมือและฟอนต์', 'Tools and fonts'],
+  creditsMarks: ['ชื่อรุ่นและเครื่องหมายการค้าเป็นของเจ้าของแต่ละราย เว็บนี้ไม่ได้เกี่ยวข้องกับแบรนด์เหล่านั้น', 'Product names and trademarks belong to their owners. This site is not affiliated with them.'],
+  madeBy: ['โดย', 'By'],
+  unknownAuthor: ['ยังไม่ทราบชื่อผู้ทำ', 'author not yet known'],
+  changesMade: ['สิ่งที่ปรับ:', 'Changes:'],
   noGl: ['เบราว์เซอร์นี้แสดงภาพ 3D ไม่ได้ ลองเปิด WebGL หรือใช้เบราว์เซอร์อื่น', 'This browser cannot show 3D. Turn on WebGL or try another browser.'],
 };
 
