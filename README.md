@@ -31,6 +31,8 @@ npm run build     # ไฟล์พร้อมขึ้นเว็บอยู
 | --- | --- |
 | `src/data/catalog.js` | รายการชิ้นส่วน สี และชุดเริ่มต้น **แก้ที่นี่ก่อน** |
 | `src/three/shapes.js` | รูปทรงชิ้นส่วนที่ปั้นด้วยโค้ด (หน่วย mm) |
+| `src/three/lowers.js` | โครงล่างและไก |
+| `src/three/magazines.js` | แม็กกาซีน |
 | `src/three/assemble.js` | ประกอบชิ้นส่วนเป็นกระบอก และโหลดไฟล์ `.glb` |
 | `src/three/studio.js` | แสง ภาพตัวอย่าง และการถ่ายรูป |
 | `src/three/hold.js` | ท่าถือปืน: ไหล่ ตา มือ และนิ้ว **ปรับองศาท่าที่ `AIM`** |
@@ -80,6 +82,10 @@ scp public/models/character/character.glb user@server:~/Show-a-gun/public/models
 
 เครื่องมือใน `src/three/kit.js`: `side` (รูปด้านข้างแล้วดันความหนา), `along` (หน้าตัดตามแนวลำกล้อง), `turn` (กลึง),
 `loft` (ทรงโค้งมน เช่น กริป), `patch` (แผ่นผิวหยาบบนทรงโค้ง) และ `rail` (รางมาตรฐาน)
-วัสดุที่ใช้ได้: `body` (สีที่ผู้ใช้เลือก), `stipple` (สีเดียวกันแต่ผิวหยาบ), `steel`, `rubber`, `dark`, `bolt`, `lens`, `amber`, `smoke`, `label`, `white`
+
+ชิ้นที่มีสันนูน ร่อง หรือช่องเว้าบนผิวใช้ `src/three/relief.js`: `plate` (แผ่นแบนสองด้าน เช่น โครงล่าง) และ `sleeve` (ผิวที่พันรอบตัว เช่น แม็ก)
+วาดขอบเขตด้วย `area`, `stroke`, `disc` แล้วบอกว่าจะให้นูนหรือยุบกี่ mm
+
+วัสดุที่ใช้ได้: `body` (สีที่ผู้ใช้เลือก), `stipple` (สีเดียวกันแต่ผิวหยาบ), `steel`, `rubber`, `dark`, `bolt`, `brass`, `lens`, `amber`, `smoke`, `label`, `white`
 
 โมเดลทั้งหมดเป็นรูปทรงภายนอกสำหรับแสดงผลเท่านั้น

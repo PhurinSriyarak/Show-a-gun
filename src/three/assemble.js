@@ -72,7 +72,8 @@ const FIXED = {
   amber: new THREE.MeshPhysicalMaterial({ color: '#a8401f', metalness: 0.7, roughness: 0.06, transparent: true, opacity: 0.6, clearcoat: 1, side: THREE.DoubleSide }),
   label: std('#e8b51f', { roughness: 0.6 }),
   white: std('#e9e9e4', { roughness: 0.55 }),
-  smoke: new THREE.MeshPhysicalMaterial({ color: '#8d949a', roughness: 0.12, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
+  smoke: new THREE.MeshPhysicalMaterial({ color: '#30353a', roughness: 0.3, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+  brass: std('#a9844c', { metalness: 0.8, roughness: 0.38 }),
   lens: new THREE.MeshPhysicalMaterial({ color: '#31527e', metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.5, clearcoat: 1, side: THREE.DoubleSide }),
 };
 

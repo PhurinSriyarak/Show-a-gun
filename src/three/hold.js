@@ -341,9 +341,9 @@ export function poseFor(figure, root) {
   {
     const f = v(-1, 0, 0).applyQuaternion(about(Y, 12).multiply(about(Z, 8)));
     const hand = align(v(-1, 0, 0), v(0, -1, 0), f, v(0, 1, 0).cross(f));
-    reach('R', v(170, -65, -19), hand, [0.2, -0.04, 0.035], [0.25, -0.75, -0.75], [0.1, 0.6]);
+    reach('R', v(174.4, -72.6, -19), hand, [0.2, -0.04, 0.035], [0.25, -0.75, -0.75], [0.1, 0.6]);
     const wrap = { from: [20, 20, 10] };
-    close('R', { index: { spread: 36, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, ['grip', 'lower']));
+    close('R', { index: { spread: 45, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, ['grip', 'lower']));
     thumb('R', [[0.45, 0.75, 0.4], [0.8, 0.6, -0.15], [0.95, 0.25, -0.2]]);
   }
   support();

@@ -13,11 +13,11 @@ function upperCore(k) {
   k.tube(-4, 6, 19);
   k.tube(-9, -3, 20.5, { slot: 'steel' });
   k.knurl(-9, -4, 20.2, 20, { slot: 'steel', size: 3 });
-  k.side([[4, -14], [4, 18, 5], [12, 27], [190, 27], [199, 21, 3], [199, -14]], 24, { bevel: 2 });
-  // belt line that meets the lower, with front and rear lugs
-  k.side([[3, -15], [3, -6, 4], [196, -6, 4], [196, -15]], 29, { bevel: 1.6 });
+  // the roof reaches back over the buffer tower, the sides stop in front of it
+  k.side([[4, -14], [4, 18, 5], [12, 27], [190, 27], [199, 21, 3], [199, 17.4], [191.4, 17.4], [191.4, -14]], 24, { bevel: 2 });
+  // belt line that meets the lower, ending where its buffer tower sweeps up
+  k.side([[3, -15], [3, -6, 4], [186, -6, 1.6], [183, -9, 2], [178.4, -12.4, 2], [173, -15]], 29, { bevel: 1.6 });
   k.side([[5, -15], [5, 2, 6], [26, 2, 10], [34, -8, 3], [34, -15]], 31, { bevel: 2 });
-  k.side([[166, -15], [170, 10, 8], [197, 10, 4], [197, -15]], 30, { bevel: 2.4 });
   k.rail(2, 200, 33);
   // charging handle: T bar with a latch on the left
   k.box(186, 208, 16.5, 23, -8, 8, 'steel');
@@ -35,7 +35,7 @@ function upperCore(k) {
 
 /** Round forward assist housing and the brass deflector hump. */
 function rightControls(k) {
-  k.side([[133, -10, 2], [133, 13, 4], [141, 14, 5], [158, -10, 3]], 11, { z: -18.5, bevel: 3 });
+  k.side([[133, -10, 4.6], [133, 13, 5], [141, 14, 5], [159, -10, 12]], 11, { z: -18.5, bevel: 3 });
   k.moved(new THREE.Matrix4().makeRotationY(0.36).setPosition(170, 6, -18.5), (q) => {
     q.tube(-20, 15, 8);
     q.tube(13, 18, 5, { slot: 'steel' });
@@ -60,124 +60,6 @@ export const uppers = {
     k.side([[36, -4, 3], [46, 18, 4], [162, 18, 4], [168, -4, 3]], 14, {
       z: 12, bevel: 1.6,
       holes: [0, 1, 2, 3].map((i) => [[50 + i * 26, 2, 2], [56 + i * 26, 12, 2], [74 + i * 26, 12, 2], [68 + i * 26, 2, 2]]),
-    });
-  },
-};
-
-function rifleWell(k, holes) {
-  k.side([[7, -14.5], [77, -14.5], [77, -70, 2], [74, -74, 2], [12, -79, 3], [6, -74, 4]], 29, { bevel: 3.4, holes });
-  k.side([[4, -69, 3], [77, -63, 3], [78, -72, 3], [9, -81.5, 4]], 33.5, { bevel: 3 });
-}
-
-/** Well for 9mm stick magazines: cut back under the front pin, with finger notches and a wide funnel. */
-function pistolWell(k) {
-  k.side([[7, -14.5], [80, -14.5], [80, -74, 2], [20, -72, 2], [25, -60, 6], [22, -39, 8], [12, -31, 5], [7, -29, 4]], 28, { bevel: 3 });
-  // raised frame around a sunken panel
-  k.side([[21, -16.5, 2], [79, -16.5, 2], [79, -30, 3], [76.5, -34, 3], [78, -69], [27, -69], [28, -40, 5]], 33, {
-    bevel: 1.2, holes: [[[34, -24.5, 3], [56, -22.5, 4], [61.5, -28, 4], [66.5, -54, 5], [61, -60, 4], [37, -59, 3]]],
-  });
-  for (let i = 0; i < 4; i++) k.box(20 + i * 0.75, 29, -43.8 - i * 5.8, -39.4 - i * 5.8, -14.9, 14.9, 'body', 1.5);
-  k.side([[17, -67, 3], [25, -62, 5], [80, -64, 4], [85, -71, 3], [85, -82, 3], [16, -78, 3]], 36, { bevel: 3.6 });
-  k.side([[24, -77], [78, -80], [78, -82.4], [24, -79]], 25, { slot: 'dark', bevel: 0.3 });
-}
-
-function lowerCore(k, { wellHoles = [], squareGuard = false, well, guard } = {}) {
-  const nose = well ? [[26, -47], [22, -37, 6], [6, -29, 4]] : [[6, -47]];
-  k.side([[6, -14.5], [203, -14.5], [203, -21, 5], [186, -41, 12], [167, -47, 4], [74, -47], ...nose], 22, { bevel: 2 });
-  // magazine well: slab, rounded front strap and flared mouth
-  if (well) well(k);
-  else rifleWell(k, wellHoles);
-  // receiver step above the guard
-  k.side([[74, -15], [74, -40, 4], [172, -40, 8], [196, -24, 8], [200, -15]], 26, { bevel: 2.4 });
-  // guard
-  const square = {
-    outer: [[73, -34], [73, -74, 4], [80, -83, 5], [126, -80, 7], [141, -62, 6], [143, -34]],
-    inner: [[79, -46], [79, -73, 4], [85, -78, 4], [123, -75, 6], [135, -60, 5], [136, -46]],
-  };
-  const round = {
-    outer: [[73, -34], [73, -72, 4], [82, -76, 8], [122, -73, 10], [139, -58, 8], [142, -34]],
-    inner: [[79, -46], [79, -70, 6], [88, -72, 6], [119, -69, 8], [133, -56, 6], [135, -46]],
-  };
-  const { outer, inner } = guard || (squareGuard ? square : round);
-  k.side(outer, 13, { bevel: 1.8, holes: [inner] });
-  if (!well) k.bolt(79, -64, 6.6, 2);
-  // buffer tower
-  k.tube(183, 204, 18.8);
-  k.side([[168, -15], [184, 7, 8], [203, 12], [203, -20]], 22, { bevel: 2.4 });
-  // pins, selector, bolt catch, magazine button
-  for (const z of [1, -1]) {
-    k.pin(15, -21, 5.6, z * 13, z * 15.2, 'body');
-    k.pin(15, -21, 3.4, z * 14, z * 16.4);
-    k.pin(187, -24, 3.6, z * 11, z * 14.6);
-    k.pin(101, -31, 2.4, z * 12, z * 14.6);
-    k.pin(123, -29, 2.4, z * 12, z * 14.6);
-  }
-  k.pin(146, -31, 7.4, 12, 14.2, 'body');
-  k.pin(146, -31, 5, 13, 17);
-  k.loft([[146, -31, 90, 4, 4, 1.8, 4], [156, -31.5, 90, 3, 3, 1.8, 4], [168, -32, 90, 2.6, 2.6, 2, 4]], { steps: 3, slot: 'steel' }).translate(0, 0, 17);
-  k.side([[81, -15, 2], [80, -27, 4], [84, -38, 3], [89, -38, 3], [90.5, -27, 4], [90, -15, 2]], 3.6, { z: 14.6, slot: 'steel', bevel: 1.2 });
-  for (let i = 0; i < 4; i++) k.box(82, 89.4, -19 - i * 2.6, -17.8 - i * 2.6, 16, 17.6, 'steel', 0.4);
-  k.side([[74, -27, 3], [74, -46, 4], [92, -46, 4], [94, -27, 3]], 6, { z: -13.4, bevel: 1.6 });
-  k.box(79, 88, -41, -32, -18.6, -14, 'steel', 1.5);
-  for (let i = 0; i < 3; i++) k.box(79.6, 87.4, -39.8 + i * 2.7, -38.6 + i * 2.7, -19.4, -18, 'steel', 0.4);
-}
-
-export const lowers = {
-  forged(k) {
-    lowerCore(k);
-    k.side([[14, -28, 4], [14, -62, 4], [69, -58, 4], [69, -28, 4]], 31.4, { bevel: 2 });
-  },
-  billet(k) {
-    lowerCore(k, { squareGuard: true });
-    // raised web between triangular pockets, as on machined bodies
-    k.side([[10, -24, 3], [10, -67, 3], [73, -61, 3], [73, -24, 3]], 33.4, {
-      bevel: 1.8,
-      holes: [
-        [[17, -30, 3], [17, -54, 3], [36, -30, 3]],
-        [[44, -30, 3], [67, -30, 3], [67, -53, 3]],
-        [[23, -60, 3], [60, -56.5, 3], [40, -36, 3]],
-      ],
-    });
-    k.side([[98, -20, 2], [104, -36, 3], [136, -36, 3], [136, -20, 2]], 28.4, { bevel: 1.6, holes: [[[106, -24, 2], [110, -33, 2], [131, -33, 2], [131, -24, 2]]] });
-  },
-  skeleton(k) {
-    lowerCore(k, {
-      squareGuard: true,
-      wellHoles: [
-        [[15, -27, 3], [15, -44, 3], [34, -27, 3]],
-        [[42, -27, 3], [66, -27, 3], [66, -56, 3]],
-        [[16, -54, 3], [16, -66, 3], [56, -62, 3], [37, -34, 3]],
-      ],
-    });
-  },
-  pistol(k) {
-    lowerCore(k, {
-      well: pistolWell,
-      // deep round guard growing out of the well
-      guard: {
-        outer: [[74, -34], [78, -81, 3], [94, -84, 5], [122, -85.4, 7], [136, -76, 7], [142, -60, 5], [143, -34]],
-        inner: [[82, -46], [81.6, -66, 14], [93, -79, 9], [118, -79.6, 9], [129.6, -70, 9], [133, -57, 7], [130, -46, 6]],
-      },
-    });
-    for (let i = 0; i < 8; i++) k.box(95 + i * 3.6, 97 + i * 3.6, -86.4, -83.6, -5, 5, 'body', 0.7);
-    // matching selector on the right, as on ambidextrous bodies
-    k.pin(146, -31, 7.4, -14.2, -12, 'body');
-    k.pin(146, -31, 5, -17, -13);
-    k.loft([[146, -31, 90, 4, 4, 1.8, 4], [155, -31.5, 90, 3, 3, 1.8, 4], [162, -32, 90, 2.6, 2.6, 2, 4]], { steps: 3, slot: 'steel' }).translate(0, 0, -17);
-  },
-};
-
-export const triggers = {
-  curved(k) {
-    k.side([[104, -44], [115, -44], [114, -53, 8], [110, -60, 8], [104, -68, 3], [101, -67, 2], [106, -57, 8], [105, -50, 6]], 7, { bevel: 1.3 });
-  },
-  straight(k) {
-    k.side([[104, -44], [115, -44], [111, -56, 4], [106, -69, 2], [101, -69, 2], [103, -56, 2]], 7, { bevel: 1.3 });
-  },
-  skeleton(k) {
-    k.side([[102, -44], [117, -44], [115, -56, 5], [107, -70, 3], [100, -68, 2], [104, -56, 6]], 7, {
-      bevel: 1,
-      holes: [[[107, -48, 1], [112.5, -48, 1], [111, -55, 2], [107.5, -61, 1]]],
     });
   },
 };
@@ -720,9 +602,10 @@ export const stocks = {
 
 // Grips are drawn standing upright, the way shops photograph them: (0, 0) is the
 // top front corner, x runs to the rear. `seat` leans them back and puts that
-// corner under the receiver, so the top edge ends up level with the body.
+// corner behind the trigger guard, so the top edge ends up level with the
+// underside of the receiver.
 function seat(k, rake, draw) {
-  const m = new THREE.Matrix4().makeTranslation(143, -40, 0).multiply(new THREE.Matrix4().makeRotationZ((rake * PI) / 180));
+  const m = new THREE.Matrix4().makeTranslation(146.5, -47.6, 0).multiply(new THREE.Matrix4().makeRotationZ((rake * PI) / 180));
   k.moved(m, draw);
 }
 
@@ -743,8 +626,8 @@ function hollow(k, path) {
     k.side([off(p, 0.25), off(q, 0.25), off(q, -2), off(p, -2)], width, { slot: 'dark', bevel: 0 });
   };
   strip(mix(a, b, 0.94), mix(a, b, 0.14), 18);
-  strip(c, mix(c, b, 0.84), 14);
-  strip(mix(c, d, 0.5), c, 14);
+  strip(c, mix(c, b, 0.84), 11.6);
+  strip(mix(c, d, 0.5), c, 11.6);
 }
 
 /** Parting line and battery-door style plate at the foot of a grip. */
@@ -778,7 +661,7 @@ const tailPath = fromEdges([
   [[-8, -48], [38.4, -50], 16.2, 2.8], [[-8.6, -66], [40.6, -67], 16.8, 2.8], [[-9.6, -82], [41.6, -82], 16.6, 2.9], [[-11, -94], [41.4, -93.5], 16, 3.1], [[-11.4, -99], [40.4, -98], 15.2, 3.4],
 ]);
 const a2Path = fromEdges([
-  [[0, 0], [31, -16.5], 12.8, 4.6], [[-6, -13], [31, -24], 13, 4], [[-10.6, -25], [30.8, -33], 13.2, 3.4], [[-6.6, -33], [31.2, -40.5], 13.2, 2.9],
+  [[0, 0], [31, -16.5], 12.8, 4.6], [[-6.8, -13], [31, -24], 13, 4], [[-12.6, -24.6], [30.8, -33], 13.2, 3.4], [[-7.4, -33], [31.2, -40.5], 13.2, 2.9],
   [[-5.6, -42], [32, -48], 13.4, 2.7], [[-8, -49.5], [32.8, -54.5], 13.6, 2.6], [[-12.2, -55.5], [33.4, -59.5], 13.6, 2.6], [[-8.2, -62], [34, -65], 13.6, 2.6],
   [[-6.8, -71], [34.8, -73], 13.8, 2.7], [[-7.2, -86], [36.4, -86.5], 14, 2.8], [[-8, -97], [37.4, -96], 14, 3], [[-7.6, -102], [36.8, -101], 13.4, 3.2],
 ]);
@@ -869,241 +752,10 @@ export const grips = {
       footPlate(q, p, 15);
     });
     // high tail hugging the back of the receiver
-    k.side([[160, -41], [180, -41.5, 8], [199, -23, 5], [204, -14, 2], [209, -16, 3], [206, -29, 10], [191, -50, 14], [186, -72, 6], [170, -62]], 25, { bevel: 4.5 });
-  },
-};
-
-/** Magazine body following a gentle arc. */
-function magazine(k, len, bend, { width = 22, style = 'poly', slot = 'body' } = {}) {
-  const N = 32;
-  const line = [];
-  let x = 42;
-  let y = -22;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const a = 0.09 + bend * Math.max(0, t - 0.3);
-    line.push({ x, y, a });
-    x -= Math.sin(a) * (len / N);
-    y -= Math.cos(a) * (len / N);
-  }
-  const p = (c, u) => [c.x + Math.cos(c.a) * u, c.y - Math.sin(c.a) * u];
-  const patch = (u0, u1, t0, t1, w, sl = slot, bevel = 1.2, z = 0) => {
-    const pts = [];
-    const i0 = Math.round(t0 * N);
-    const i1 = Math.max(i0 + 1, Math.round(t1 * N));
-    for (let i = i0; i <= i1; i++) pts.push(p(line[i], u0));
-    for (let i = i1; i >= i0; i--) pts.push(p(line[i], u1));
-    k.side(pts, w, { slot: sl, bevel, z });
-  };
-  const e = line[N];
-  const base = (fn) => k.moved(new THREE.Matrix4().makeRotationZ(-e.a).setPosition(e.x, e.y, 0), fn);
-  const start = 60 / len; // just below the magazine well
-
-  if (style === 'clear') {
-    patch(-31, 31, 0, start * 0.92, width, 'body', 2.4);
-    patch(-31, 31, start * 0.9, 1, width, 'smoke', 2.4);
-    for (const u of [-30, 27]) patch(u, u + 3, start * 0.9, 1, width + 1.6, 'body', 0.8);
-    // stacked BBs and the follower spring
-    for (let i = 0; i < 40; i++) {
-      const c = line[Math.min(N, Math.round((start + 0.02 + (i >> 2) * 0.052) * N))];
-      const [bx, by] = p(c, -19 + (i % 4) * 11);
-      const g = new THREE.SphereGeometry(4.6, 14, 10);
-      g.translate(bx, by, i % 2 ? 3.4 : -3.4);
-      if (start + (i >> 2) * 0.052 < 0.94) k.add(g, 'white');
-    }
-  } else patch(-31, 31, 0, 1, width, slot, 2.4);
-
-  if (style === 'poly') {
-    // thicker lower body with cross ribs and a smooth spine panel
-    patch(-32, 32, start, 0.98, width + 1.6, slot, 1.6);
-    const ribs = Math.round((len * (0.96 - start)) / 15);
-    for (let i = 0; i < ribs; i++) {
-      const t = start + 0.02 + (i / ribs) * (0.96 - start);
-      patch(-31.4, -6, t, t + 9 / len, width + 4, slot, 1.1);
-      patch(4, 31.4, t, t + 9 / len, width + 4, slot, 1.1);
-    }
-    patch(-4.6, 2.6, start + 0.02, 0.96, width + 3, slot, 1);
-    for (let i = 0; i < ribs * 2; i++) {
-      const t = start + 0.03 + (i / (ribs * 2)) * (0.92 - start);
-      patch(31, 33.6, t, t + 4 / len, width - 6, slot, 0.7);
-      patch(-33.6, -31, t, t + 4 / len, width - 6, slot, 0.7);
-    }
-  }
-  if (style === 'steel') {
-    for (const [u, w] of [[-21, 5], [-4, 6], [14, 5]]) patch(u, u + w, 0.06, 0.95, width + 1.5, slot, 0.8);
-    for (let i = 0; i < 3; i++) {
-      const [hx, hy] = p(line[Math.round((0.5 + i * 0.16) * N)], 25);
-      for (const s of [1, -1]) k.pin(hx, hy, 1.5, s * 8, s * (width / 2 + 0.3), 'dark');
-    }
-  }
-  if (style === 'neck') return;
-  base((q) => {
-    if (style === 'steel') q.side([[-33, 2, 1], [33, 2, 1], [33, -2.6, 1], [-33, -2.6, 1]], width + 3, { slot: 'steel', bevel: 0.8 });
-    else {
-      q.side([[-36, 4, 3], [35, 4, 3], [35, -7, 3], [26, -10, 3], [-38, -10, 4]], width + 7, { bevel: 2.6 });
-      for (let i = 0; i < 4; i++) q.box(-28 + i * 14, -20 + i * 14, -10.6, -8, -10, 10, 'body', 1);
-      q.side([[8, 2, 2], [22, 2, 2], [22, -5, 2], [8, -5, 2]], width + 8.4, { slot: 'dark', bevel: 0.5 });
-    }
-  });
-}
-
-// 9mm magazines lean the other way: the foot sits further back than the mouth.
-const NINE = 0.096;
-const nineX = (y) => 48.7 + (-25 - y) * NINE;
-const nineAt = (y) => new THREE.Matrix4().makeRotationZ(NINE).setPosition(nineX(y), y, 0);
-
-/** Double-stack stick body from y = -24 down, rounded at the front. */
-function nineBody(k, len) {
-  k.moved(nineAt(-24), (q) => {
-    q.loft([[0, 0, 0, 21, 21, 10.6, 5], [0, -2, 0, 22.4, 22, 11.4, 5], [0, -len + 1, 0, 22.4, 22, 11.4, 5], [0, -len, 0, 22, 21.6, 11, 5]], { steps: 2 });
-    // feed lips and the first BB
-    q.box(-16, 14, -1, 4, -7, 7, 'body', 1.6);
-    q.tube(-17, -9, 3.6, { y: 4.4, slot: 'steel', seg: 24 });
-    for (const s of [1, -1]) q.side([[11, -4, 1], [11, -len + 4, 1], [13, -len + 4, 1], [13, -4, 1]], 1, { z: s * 11.2, slot: 'dark', bevel: 0.2 });
-  });
-}
-
-function nineStick(k, len) {
-  nineBody(k, len);
-  k.moved(nineAt(-24), (q) => {
-    // thicker sleeve below the well, count holes down the back edge, flared foot
-    q.side([[-23, -61, 2], [22.6, -61, 2], [22.6, -len + 8, 1], [-23, -len + 8, 1]], 24.4, { bevel: 2.6 });
-    for (const s of [1, -1]) {
-      for (let y = -78; y > -len + 18; y -= 13) q.pin(17.4, y, 1.7, s * 11, s * 12.4, 'dark');
-      q.side([[-15, -74, 3], [5, -74, 3], [5, -len + 18, 3], [-15, -len + 18, 3]], 1.2, { z: s * 12.2, bevel: 0.5 });
-      for (let i = 0; i < 5; i++) q.box(-13, 3, -len + 22 + i * 5, -len + 24.4 + i * 5, s > 0 ? 12.2 : -13.6, s > 0 ? 13.6 : -12.2, 'body', 0.6);
-    }
-    q.side([[-24, -len + 9, 2], [23.6, -len + 9, 2], [26, -len - 6, 3], [22, -len - 9, 3], [-27, -len - 9, 4], [-27, -len - 4, 3]], 28, { bevel: 3 });
-    for (let i = 0; i < 4; i++) q.box(-28, -25, -len - 6 + i * 3, -len - 4.6 + i * 3, -8, 8, 'body', 0.5);
-  });
-}
-
-// Drums lie along the bore: their round faces look at the muzzle and the shooter.
-// Drawn around their own centre, with the neck standing on top.
-function drum(k, draw) {
-  magazine(k, 72, 0, { style: 'neck', width: 23 });
-  // feed tower and catch notch, seen when the magazine is out of the gun
-  k.box(24, 50, -23, -18.6, -7.5, 7.5, 'body', 1.4);
-  k.tube(26, 38, 4.6, { y: -18, slot: 'steel', seg: 24 });
-  k.box(52, 60, -39, -32, -11.9, -11, 'dark', 0.3);
-  k.side([[16, -24], [16, -80], [17.4, -80], [17.4, -24]], 23.5, { slot: 'dark', bevel: 0.2 });
-  draw((y, fn) => k.moved(new THREE.Matrix4().makeRotationZ(-0.09).setPosition(42 - (-22 - y) * 0.09, y, 0), fn));
-}
-
-const ringAt = (q, x, r, w = 1.6, h = 1, opts = {}) => {
-  const d = Math.sign(x);
-  q.turn([[x - d * 0.6, r - w], [x + d * h, r - w + 0.4], [x + d * h, r + w - 0.4], [x - d * 0.6, r + w]], { seg: 64, ...opts });
-};
-
-/** Long drum: smooth barrel, bevelled caps and four clasps along its length. */
-function barrelDrum(place) {
-  place(-150, (q) => {
-    q.side([[-39, 34], [-39, 64, 2], [38, 64, 2], [43, 34]], 35, { bevel: 2.4 });
-    q.side([[-42, 63, 1], [-42, 67, 1.4], [40, 67, 1.4], [40, 63, 1]], 38, { bevel: 1 });
-    q.side([[-24, 50], [-24, 61, 2], [26, 61, 2], [26, 50]], 37, { bevel: 1.4 });
-    q.moved(at(-5), (d) => {
-      d.turn([[-47, 0], [-47, 41], [-45, 44], [-34, 54.6], [-32, 55.6], [-30, 55.6], [-29.4, 54.4], [29.4, 54.4], [30, 55.6], [32, 55.6], [34, 54.6], [45, 44], [47, 41], [47, 0]], { seg: 80 });
-      for (let i = 0; i < 4; i++) {
-        const turn = PI / 4 + (i * PI) / 2;
-        d.side([[-48, 34], [-50.5, 42, 3], [-37, 59.6, 4], [37, 59.6, 4], [50.5, 42, 3], [48, 34]], 25, { bevel: 4 }).rotateX(turn);
-        for (const s of [1, -1]) {
-          // seam between cap and barrel, and the slot of the catch
-          d.box(s * 33 - 0.4, s * 33 + 0.4, 50, 59.8, -8.6, 8.6, 'dark', 0.1).rotateX(turn);
-          d.side([[s * 40, 55.9], [s * 45.4, 48.9], [s * 43, 47], [s * 38, 54]], 10, { slot: 'dark', bevel: 0 }).rotateX(turn);
-        }
-      }
-      for (const s of [1, -1]) {
-        ringAt(d, s * 47, 23, 1.2, 0.7);
-        d.tube(s > 0 ? 46.8 : -47.5, s > 0 ? 47.5 : -46.8, 21.6, { slot: 'body', seg: 64 });
-        for (const up of [1, -1]) d.box(s > 0 ? 46 : -48.4, s > 0 ? 48.4 : -46, up > 0 ? 36 : -43, up > 0 ? 43 : -36, -9, 9, 'body', 1);
-      }
-      // winding shaft and its folding lever on the front face
-      d.tube(-48.2, -47.2, 4.4, { slot: 'dark', seg: 24 });
-      d.tube(-52, -47, 2.8, { slot: 'steel', seg: 6 });
-      d.along([[8, 47, 4], [-14, 50, 8], [-33, 39, 9], [-40, 25, 4], [-34, 21, 4], [-27, 33, 8], [-12, 41, 8], [7, 38, 4]], -54, -47.4, { bevel: 1.8 });
-      d.pipe(-55.4, -50, 6.4, 3, { z: -36, y: 26 });
-    });
-  });
-}
-
-/** Wide flat drum: winding disc with six finger slots, clamps round the rim. */
-function discDrum(place) {
-  place(-145, (q) => {
-    q.side([[-26, 50], [-35, 61, 4], [-35, 66, 2], [35, 66, 2], [35, 61, 4], [26, 50]], 33, { bevel: 2.4 });
-    q.turn([[-25, 0], [-25, 48], [-28, 50], [-28, 56.6], [-25, 59], [-5, 59], [-3.6, 57], [3.6, 57], [5, 59], [25, 59], [28, 56.6], [28, 50], [25, 48], [25, 0]], { seg: 88 });
-    q.turn([[-1, 56], [-1, 57.4], [1, 57.4], [1, 56]], { slot: 'dark', seg: 88 });
-    for (let i = 0; i < 8; i++) {
-      const turn = ((i + 0.5) / 8) * 2 * PI;
-      q.side([[-30, 49], [-30.6, 57, 2], [-25, 63.4, 3], [25, 63.4, 3], [30.6, 57, 2], [30, 49]], 17, { bevel: 2.4 }).rotateX(turn);
-      q.side([[-31, 50], [-31.6, 55.6, 2], [-27, 61, 2], [27, 61, 2], [31.6, 55.6, 2], [31, 50]], 9, { bevel: 1.8 }).rotateX(turn);
-    }
-    for (const s of [1, -1]) {
-      const x = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-      q.turn([[s * 24, 47], [s * 26.4, 46], [s * 27.4, 43], [s * 27.4, 0]], { seg: 80 });
-      for (let i = 0; i < 6; i++) {
-        const turn = (i / 6) * 2 * PI + 0.26;
-        q.along([[-7, 17, 6], [7, 17, 6], [6.4, 42, 2], [-6.4, 42, 2]], ...x(27, 32), { bevel: 1.2, holes: [[[-3, 21.5, 2.9], [3, 21.5, 2.9], [3, 39.4, 1], [-3, 39.4, 1]]] }).rotateX(turn);
-        q.along([[-3.4, 21], [3.4, 21], [3.4, 40], [-3.4, 40]], ...x(27.2, 27.9), { bevel: 0, slot: 'dark' }).rotateX(turn);
-        for (let j = 0; j < 3; j++) q.box(...x(26.8, 29.4), 25 + j * 5.4, 28.4 + j * 5.4, 6.6, 12.4, 'body', 0.8).rotateX(turn);
-      }
-      ringAt(q, s * 27.4, 14.6, 1.1, 1.6);
-      ringAt(q, s * 27.4, 9.4, 0.8, 2);
-      q.tube(...x(27, 30), 7, { seg: 40 });
-      q.tube(...x(29.8, 30.5), 3.6, { slot: 'bolt', seg: 24 });
-      q.tube(...x(30.3, 30.8), 1.8, { slot: 'dark', seg: 6 });
-    }
-  });
-}
-
-/** Slim drum: screwed rim, round cover with six pebbled segments. */
-function slimDrum(place, neck = 34) {
-  place(-147, (q) => {
-    q.side([[-20, 42], [-neck, 60, 8], [-neck, 67, 2], [neck, 67, 2], [neck, 60, 8], [18, 42]], 30, { bevel: 2.6 });
-    q.side([[4, 56], [4, 63, 1.4], [18, 63, 1.4], [18, 56]], 31.4, { bevel: 0.8 });
-    q.turn([[-24, 0], [-24, 42], [-22, 47], [-17, 52.6], [-15, 53.4], [16, 53.4], [18, 52.4], [21, 49], [21, 0]], { seg: 80 });
-    q.turn([[14.6, 53], [14.8, 53.7], [15.6, 53.7], [15.8, 53]], { slot: 'dark', seg: 80 });
-    for (let i = 0; i < 6; i++) {
-      const turn = ((i + 0.5) / 6) * 2 * PI;
-      q.side([[-24, 40], [-24.6, 46, 2], [-18, 54.6, 2], [-8, 54.6, 2], [-8, 40]], 12, { bevel: 2 }).rotateX(turn);
-      const y = Math.cos(turn) * 45.6;
-      const z = Math.sin(turn) * 45.6;
-      q.tube(-25.6, -23, 2.7, { y, z, slot: 'steel', seg: 20 });
-      q.tube(-25.9, -25.4, 1.4, { y, z, slot: 'dark', seg: 6 });
-    }
-    q.turn([[-23, 40], [-26, 39], [-28, 36.6], [-28, 0]], { seg: 72 });
-    const arc = (r0, r1, a0, a1) => {
-      const pts = [];
-      for (let i = 0; i <= 8; i++) pts.push([Math.sin(a0 + ((a1 - a0) * i) / 8) * r1, Math.cos(a0 + ((a1 - a0) * i) / 8) * r1]);
-      for (let i = 8; i >= 0; i--) pts.push([Math.sin(a0 + ((a1 - a0) * i) / 8) * r0, Math.cos(a0 + ((a1 - a0) * i) / 8) * r0]);
-      return pts;
-    };
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * 2 * PI;
-      q.along(arc(22, 33.5, a + 0.1, a + 0.95), -29.4, -27.4, { bevel: 0.6 });
-      for (let r = 25; r < 32; r += 3) for (let j = 0; j < 7; j++) {
-        const b = a + 0.2 + j * 0.108;
-        q.box(-29.9, -29, Math.cos(b) * r - 0.6, Math.cos(b) * r + 0.6, Math.sin(b) * r - 0.6, Math.sin(b) * r + 0.6, 'dark', 0.2);
-      }
-    }
-    ringAt(q, -28, 17.6, 1.2, 1.4);
-    q.tube(-29, -27.6, 15, { seg: 56 });
-    ringAt(q, 21, 34, 1.6, 1);
-    q.box(-10, 8, -57, -51, -5, 5, 'steel', 1.4);
-  });
-}
-
-export const magazines = {
-  poly30: (k) => magazine(k, 190, 0.5),
-  poly20: (k) => magazine(k, 132, 0.28),
-  steel30: (k) => magazine(k, 186, 0.46, { style: 'steel', width: 21 }),
-  clear30: (k) => magazine(k, 186, 0.46, { style: 'clear', width: 23 }),
-  drum: (k) => drum(k, barrelDrum),
-  discdrum: (k) => drum(k, discDrum),
-  slimdrum: (k) => drum(k, slimDrum),
-  nine: (k) => nineStick(k, 178),
-  ninedrum(k) {
-    nineBody(k, 66);
-    slimDrum((y, fn) => k.moved(nineAt(y), fn), 26);
+    k.side([
+      [168, -47.6], [182.2, -47.6], [183.4, -45.4, 4], [186, -40.6, 5], [190.8, -35.9, 5], [197.6, -33, 5], [203.4, -32.7, 1.4], [204.6, -39, 4],
+      [195, -46.6, 10], [188.8, -57, 12], [188, -76, 6], [172, -68],
+    ], 26, { bevel: 3.6 });
   },
 };
 
