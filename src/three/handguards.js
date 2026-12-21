@@ -1,10 +1,12 @@
 // Handguards. Display shapes only: flat-sided tubes cut with windows, a top
 // rail at the height of the upper's, nothing modelled inside but the nut.
-// x runs to the rear: the handguard ends at x = -3 against the upper and
+// x runs to the rear: the handguard ends at x = BACK against the upper and
 // reaches forward to x = -len.
 import * as THREE from 'three';
 
 const { PI } = Math;
+// The upper's front face is at x = 3.4: every handguard runs back to meet it.
+const BACK = 3;
 
 /* ---------- the first six ---------- */
 
@@ -45,14 +47,14 @@ const roundHoles = (x0, x1, r, pitch) => {
 };
 
 function topRail(k, len) {
-  k.rail(-len + 1, 0, 33);
-  k.along([[-9.5, 18], [9.5, 18], [7.8, 26], [-7.8, 26]], -len, -2);
+  k.rail(-len + 1, BACK - 1.2, 33);
+  k.along([[-9.5, 18], [9.5, 18], [7.8, 26], [-7.8, 26]], -len, BACK);
 }
 
 /** Barrel nut clamp: split block under the rear with two cross bolts. */
 function clampBlock(k, y = -22) {
-  k.box(-40, -6, y - 5, y + 4, -7, 7, 'body', 2);
-  for (const x of [-32, -14]) for (const s of [1, -1]) k.bolt(x, y - 1.2, s * 7, 2.6);
+  k.box(-34, 0, y - 5, y + 4, -7, 7, 'body', 2);
+  for (const x of [-26, -8]) for (const s of [1, -1]) k.bolt(x, y - 1.2, s * 7, 2.6);
   for (const s of [1, -1]) k.side([[-14, 6, 2], [-14, 16, 3], [6, 16, 3], [6, 6, 2]], 3, { z: s * 18.4, bevel: 0.8 });
 }
 
@@ -62,12 +64,12 @@ function freeFloat(k, len, { upper, side, rake = 0.36 } = {}) {
     if (i === 2) continue; // the rail goes here
     const main = i % 2 === 0;
     const low = i === 5 || i === 7;
-    facet(k, x0, -3, {
+    facet(k, x0, BACK, {
       apothem: 22, index: i, rake,
       holes: main || low ? slotRow(x0 + 14, -8, 3.5, side) : upper(x0 + 8, -8),
     });
   }
-  k.pipe(-30, -2, 22.6, 18);
+  k.pipe(BACK - 28, BACK, 22.6, 18);
   k.pipe(-44, -38, 20.4, 18);
   topRail(k, len);
   clampBlock(k);
@@ -86,17 +88,17 @@ const firstSix = {
   quad9(k) {
     const x0 = -230;
     for (let i = 0; i < 8; i++) {
-      facet(k, x0, -3, { apothem: 20.5, index: i, thickness: 3, holes: i % 2 ? roundHoles(x0, -6, 4.3, 17) : [] });
+      facet(k, x0, BACK, { apothem: 20.5, index: i, thickness: 3, holes: i % 2 ? roundHoles(x0, -6, 4.3, 17) : [] });
     }
     topRail(k, 230);
-    for (const a of [PI / 2, -PI / 2, PI]) k.rail(x0 + 1, -8, 27, { turnX: a });
+    for (const a of [PI / 2, -PI / 2, PI]) k.rail(x0 + 1, -2, 27, { turnX: a });
     k.pipe(x0 - 1, x0 + 5, 22, 17);
-    k.pipe(-10, -2, 23, 17);
-    for (const s of [1, -1]) for (const x of [-20, -44]) k.bolt(x, -14.5, s * 16.4, 2.6);
+    k.pipe(BACK - 8, BACK, 23, 17);
+    for (const s of [1, -1]) for (const x of [-14, -38]) k.bolt(x, -14.5, s * 16.4, 2.6);
   },
   classic(k) {
     // two-piece round guard: smooth taper, finger ribs below, vent holes above
-    k.turn([[-190, 12], [-190, 21], [-184, 24.5], [-30, 30], [-16, 28.5], [-12, 25], [-3, 24], [-3, 12]], { seg: 56 });
+    k.turn([[-190, 12], [-190, 21], [-184, 24.5], [-30, 30], [-10, 28.5], [-6, 25], [BACK, 24], [BACK, 12]], { seg: 56 });
     for (let i = 0; i < 11; i++) {
       const x = -176 + i * 13.2;
       const r = 24.8 + ((x + 184) / 154) * 5.4;
@@ -106,8 +108,9 @@ const firstSix = {
       k.pin(-170 + i * 16.5, 0, 3, 22, 25.9 + i * 0.52, 'dark').rotateX(s > 0 ? -0.95 : -(PI - 0.95));
     }
     topRail(k, 189);
-    k.turn([[-14, 22], [-11, 31], [-5, 31], [-3, 24]], { slot: 'steel', seg: 48 });
-    k.knurl(-11, -5, 30.6, 34, { slot: 'steel', size: 1.6 });
+    // delta ring against the upper
+    k.turn([[-8, 22], [-5, 31], [1, 31], [BACK, 24]], { slot: 'steel', seg: 48 });
+    k.knurl(-5, 1, 30.6, 34, { slot: 'steel', size: 1.6 });
     k.pipe(-197, -189, 20, 10, { slot: 'steel' });
   },
   hex11(k) {
@@ -118,9 +121,9 @@ const firstSix = {
       for (let x = x0 + 16 + (i % 2) * 7; x < -34; x += 14) {
         holes.push(Array.from({ length: 6 }, (_, j) => [x + Math.cos((j / 6) * 2 * PI) * 4.9, Math.sin((j / 6) * 2 * PI) * 4.9]));
       }
-      facet(k, x0, -3, { apothem: 22, sides: 12, index: i, holes, rake: 0.3, thickness: 2.2 });
+      facet(k, x0, BACK, { apothem: 22, sides: 12, index: i, holes, rake: 0.3, thickness: 2.2 });
     }
-    k.pipe(-26, -2, 23, 18);
+    k.pipe(BACK - 24, BACK, 23, 18);
     k.pipe(x0 + 14, x0 + 19, 21.4, 19);
     topRail(k, 280);
     clampBlock(k);
@@ -286,7 +289,7 @@ function band(k, x0, x1, front, rear, { cut = () => ({}), add, thickness = 2.6, 
 
 /** Rail along the top on a riser, from x0 to x1. */
 function topRun(k, x0, x1) {
-  k.rail(x0 + 1, x1 - 1, 33);
+  k.rail(x0 + 1, x1 - 1.2, 33);
   k.along([[-8.6, 20.6], [8.6, 20.6], [7.8, 25.6], [-7.8, 25.6]], x0, x1);
 }
 const mlok = (x0, x1, half, pitch = 40, size = 30) => every(x0, x1, pitch, size, (x) => slotAt(x, x + size, -half, half));
@@ -309,15 +312,15 @@ const TRUSS = octagon(22, 7);
 function truss(k, len, { full = false } = {}) {
   const x0 = -len;
   const solid = [1, -0.4, -58]; // in front of the back's edge: x - 0.4v <= -58
-  band(k, x0, -3, TRUSS, TRUSS, {
+  band(k, x0, BACK, TRUSS, TRUSS, {
     cut(kind, half) {
       if (kind === 'side') {
         const cells = warren(x0 + 17, -52, -half + 2.6, half - 2.6);
         return {
           through: [...struts(cells, 3.6, 1.8, solid), round(x0 + 9, -1.5, 3.2), round(-50, 7, 3), round(-54, -7, 3)],
           sunk: [
-            [[-46, 2.6, 1.5], [-10, 2.6, 1.5], [-10, 11.2, 1.5], [-41, 11.2, 1.5]],
-            [[-50, -11.4, 1.5], [-10, -11.4, 1.5], [-10, -1.4, 1.5], [-30, -1.4, 1.5]],
+            [[-41, 2.6, 1.5], [-5, 2.6, 1.5], [-5, 11.2, 1.5], [-36, 11.2, 1.5]],
+            [[-45, -11.4, 1.5], [-5, -11.4, 1.5], [-5, -1.4, 1.5], [-25, -1.4, 1.5]],
           ],
         };
       }
@@ -330,15 +333,15 @@ function truss(k, len, { full = false } = {}) {
       if (kind === 'side') for (const [x, v] of [[-50, 7], [-54, -7]]) q.pin(...at(x, v), 3.8, -3.4, -2.2, 'brass');
     },
   });
-  if (full) topRun(k, x0, -3);
+  if (full) topRun(k, x0, BACK);
   else {
     topRun(k, x0 + 1, x0 + 47);
-    topRun(k, -41, -3);
+    topRun(k, -35, BACK);
   }
-  k.pipe(-34, -4, 19, 16);
+  k.pipe(-34, BACK - 1, 19, 16);
   // split lug under the back, screws from the sides
-  k.box(-48, -14, -27.5, -18, -13.6, 13.6, 'body', 1.6);
-  for (const x of [-40, -22]) for (const s of [1, -1]) k.bolt(x, -24.4, s * 13.7, 2.2);
+  k.box(-43, -9, -27.5, -18, -13.6, 13.6, 'body', 1.6);
+  for (const x of [-35, -17]) for (const s of [1, -1]) k.bolt(x, -24.4, s * 13.7, 2.2);
 }
 
 /* ---------- suppressor shrouds ---------- */
@@ -360,22 +363,22 @@ function shroud(k, len, base) {
   const x0 = -len;
   const { from: xt, to: xf } = shroudReach(base);
   // over the barrel, solid at the back
-  band(k, xt, -3, SLIM, SLIM, {
+  band(k, xt, BACK, SLIM, SLIM, {
     cut(kind) {
       const [a, b] = [xt + 4, -56];
       if (kind === 'top') return {};
-      if (kind === 'side') return { through: [...mlok(a, b, 3.3, 37), round(-49, 0, 2.6)], sunk: [slotAt(-42, -18, -3, 3, 1)] };
+      if (kind === 'side') return { through: [...mlok(a, b, 3.3, 37), round(-46, 0, 2.6)], sunk: [slotAt(-38, -14, -3, 3, 1)] };
       if (kind === 'bottom') return { through: mlok(a, b, 3.3, 37) };
       // the outer end of each slot leans toward the muzzle
       const upper = kind === 'upper';
       return {
         through: every(a, b, 12.6, 12, (x) => (upper ? lean(x + 4.6, 7.4, -6, 6.2, -4.6) : lean(x, 7.4, -4.4, 4, 3.2))),
-        sunk: [upper ? slotAt(-44, -12, -3.6, 3.6, 3) : slotAt(-44, -10, -4.8, 4.2, 2)],
+        sunk: [upper ? slotAt(-40, -6, -3.6, 3.6, 3) : slotAt(-40, -4, -4.8, 4.2, 2)],
       };
     },
     add(kind, q, at) {
-      if (kind === 'lower') for (const x of [-35, -19]) screw(q, at(x, -0.3), -0.3);
-      if (kind === 'side') q.pin(...at(-49, 0), 3.4, -3.6, -2.4, 'dark');
+      if (kind === 'lower') for (const x of [-31, -13]) screw(q, at(x, -0.3), -0.3);
+      if (kind === 'side') q.pin(...at(-46, 0), 3.4, -3.6, -2.4, 'dark');
     },
   });
   // the step out, with pointed grooves; the two long ones open through in the middle
@@ -399,8 +402,8 @@ function shroud(k, len, base) {
       return { through: mlok(a, b, kind === 'upper' ? 3 : 3.4, 36, 30) };
     },
   });
-  topRun(k, x0, -3);
-  k.pipe(-34, -4, 19, 16);
+  topRun(k, x0, BACK);
+  k.pipe(-34, BACK - 1, 19, 16);
 }
 
 export const handguards = {
