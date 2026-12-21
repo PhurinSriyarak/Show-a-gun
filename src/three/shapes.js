@@ -5,65 +5,6 @@ import { fromEdges, rotZ } from './kit.js';
 
 const { PI } = Math;
 
-/* ---------- receivers ---------- */
-
-function upperCore(k) {
-  k.tube(0, 190, 17);
-  // threaded nose with its notched barrel nut
-  k.tube(-4, 6, 19);
-  k.tube(-9, -3, 20.5, { slot: 'steel' });
-  k.knurl(-9, -4, 20.2, 20, { slot: 'steel', size: 3 });
-  // the roof reaches back over the buffer tower, the sides stop in front of it
-  k.side([[4, -14], [4, 18, 5], [12, 27], [190, 27], [199, 21, 3], [199, 17.4], [191.4, 17.4], [191.4, -14]], 24, { bevel: 2 });
-  // belt line that meets the lower, ending where its buffer tower sweeps up
-  k.side([[3, -15], [3, -6, 4], [186, -6, 1.6], [183, -9, 2], [178.4, -12.4, 2], [173, -15]], 29, { bevel: 1.6 });
-  k.side([[5, -15], [5, 2, 6], [26, 2, 10], [34, -8, 3], [34, -15]], 31, { bevel: 2 });
-  k.rail(2, 200, 33);
-  // charging handle: T bar with a latch on the left
-  k.box(186, 208, 16.5, 23, -8, 8, 'steel');
-  k.loft([[204, 20, 90, 3.5, 3.5, 25, 5], [209, 20, 90, 3.5, 3.5, 24, 5]], { slot: 'steel', steps: 2 });
-  k.side([[186, 16, 2], [186, 23.5, 2], [209, 24, 3], [212, 16, 3]], 8, { z: 24, slot: 'steel', bevel: 1.6 });
-  for (let i = 0; i < 5; i++) k.box(191 + i * 3.2, 192.6 + i * 3.2, 17, 23, 27.4, 28.8, 'steel', 0.4);
-  // right side: port, bolt carrier, dust cover on its rod
-  k.box(57, 131, -6.5, 12, -18, -14, 'dark', 1);
-  k.box(60, 128, -4, 10, -18.3, -15, 'bolt', 3);
-  k.box(90, 128, 2, 7, -18.8, -16, 'steel', 1);
-  k.side([[56, -20, 3], [56, -8, 2], [133, -8, 2], [133, -20, 3]], 2.6, { z: -17.6, slot: 'steel', bevel: 0.6 });
-  k.side([[78, -18, 2], [78, -11, 2], [111, -11, 2], [111, -18, 2]], 2.4, { z: -19, slot: 'steel', bevel: 0.6 });
-  k.tube(50, 138, 1.9, { y: -7.6, z: -18.4, slot: 'steel', seg: 14 });
-}
-
-/** Round forward assist housing and the brass deflector hump. */
-function rightControls(k) {
-  k.side([[133, -10, 4.6], [133, 13, 5], [141, 14, 5], [159, -10, 12]], 11, { z: -18.5, bevel: 3 });
-  k.moved(new THREE.Matrix4().makeRotationY(0.36).setPosition(170, 6, -18.5), (q) => {
-    q.tube(-20, 15, 8);
-    q.tube(13, 18, 5, { slot: 'steel' });
-    q.tube(17, 23, 7.2, { slot: 'steel' });
-    q.knurl(17.5, 22.5, 7, 16, { slot: 'steel', size: 1.3 });
-  });
-}
-
-export const uppers = {
-  flat(k) {
-    upperCore(k);
-    rightControls(k);
-  },
-  slick(k) {
-    upperCore(k);
-    k.side([[38, -2, 3], [44, 12, 3], [150, 12, 3], [158, -2, 3]], 34.6, { z: 1, bevel: 2 });
-  },
-  ribbed(k) {
-    upperCore(k);
-    rightControls(k);
-    // chunky billet panels with angled pockets
-    k.side([[36, -4, 3], [46, 18, 4], [162, 18, 4], [168, -4, 3]], 14, {
-      z: 12, bevel: 1.6,
-      holes: [0, 1, 2, 3].map((i) => [[50 + i * 26, 2, 2], [56 + i * 26, 12, 2], [74 + i * 26, 12, 2], [68 + i * 26, 2, 2]]),
-    });
-  },
-};
-
 /* ---------- front end ---------- */
 
 /**

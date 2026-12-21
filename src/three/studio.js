@@ -123,7 +123,8 @@ export function thumbnail(cat, id, color) {
   const object = makePart(def, findPart(cat, id), color, { front: -46, rear: 46, hg: findPart('handguard', 'slot10') });
   if (!object.children.length) return null;
   object.scale.setScalar(MM);
-  const url = shoot(object, [-0.35, 0.22, 1], 400, 275);
+  // most parts show their left side; `thumbFrom: 'right'` turns the camera round
+  const url = shoot(object, [-0.35, 0.22, def.thumbFrom === 'right' ? -1 : 1], 400, 275);
   thumbs.set(key, url);
   return url;
 }

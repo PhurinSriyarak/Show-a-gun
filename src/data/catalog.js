@@ -9,6 +9,7 @@
 // rail   stock that clamps to a 1913 rail, so it needs the rail adapter
 import * as S from '../three/shapes';
 import { lowers, triggers } from '../three/lowers';
+import { uppers } from '../three/uppers';
 import { magazines } from '../three/magazines';
 import { adapters, stocks } from '../three/stocks';
 
@@ -26,11 +27,12 @@ const p = (n, id, th, en, build, more) => ({ n, id, th, en, build, ...more });
 
 export const CATEGORIES = [
   {
-    id: 'upper', th: 'โครงบน', en: 'Upper', finish: 'alu', explode: [40, 52],
+    // shown from the right, where the ejection port and forward assist are
+    id: 'upper', th: 'โครงบน', en: 'Upper', finish: 'alu', explode: [40, 52], thumbFrom: 'right',
     parts: [
-      p(1, 'flat', 'โครงบนแฟลตท็อป', 'Flat-top upper', S.uppers.flat),
-      p(2, 'slick', 'โครงบนเรียบ', 'Slick-side upper', S.uppers.slick),
-      p(3, 'ribbed', 'โครงบนเซาะร่อง', 'Ribbed upper', S.uppers.ribbed),
+      p(1, 'flat', 'โครงบนแฟลตท็อป', 'Flat-top upper', uppers.flat),
+      p(2, 'slick', 'โครงบนเรียบ', 'Slick-side upper', uppers.slick),
+      p(3, 'ribbed', 'โครงบนเซาะร่อง', 'Ribbed upper', uppers.ribbed),
     ],
   },
   {
