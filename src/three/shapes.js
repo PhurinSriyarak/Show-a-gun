@@ -623,6 +623,12 @@ function foot(k, x0, x1) {
   for (const x of [mid - (x1 - x0) * 0.28, mid + (x1 - x0) * 0.28]) k.bolt(x, -2.4, 9.6, 2);
 }
 
+/** Short rail section fixed under a handguard, for a grip that clamps onto a rail: 100 mm long, teeth 10.6 mm down. */
+export function railSection(k) {
+  k.along([[-7.8, 0.6], [7.8, 0.6], [7.8, -7.6], [-7.8, -7.6]], -50, 50, { slot: 'steel' });
+  k.rail(-50, 50, 10.6, { slot: 'steel', turnX: PI });
+}
+
 export const foregrips = {
   angled(k) {
     // rail section on the handguard, and the long channel that slides over it

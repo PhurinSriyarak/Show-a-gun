@@ -130,11 +130,19 @@ export const CATEGORIES = [
     id: 'foregrip', th: 'กริปหน้า', en: 'Foregrip', finish: 'poly', explode: [-50, -70], mount: 'bottom', at: (c) => -c.len * 0.42,
     parts: [
       none,
-      p(1, 'angled', 'กริปหน้าทรงเฉียง', 'Angled foregrip', S.foregrips.angled),
+      // the file holds two versions (`node` picks the one without side plates) and is in metres
+      p(1, 'angled', 'กริปหน้าทรงเฉียง', 'Angled foregrip', S.railSection, {
+        credit: 'afg',
+        model: 'models/parts/foregrip/low-poly_magpul_afg.glb',
+        node: 'normal_0',
+        slots: { metal_bright: 'steel', metal_dark: 'dark' },
+        fit: { position: [0, -4, 0], rotation: [0, 90, 0], scale: 1000 },
+      }),
       p(2, 'vertical', 'กริปหน้าแนวตั้ง', 'Vertical foregrip', S.foregrips.vertical),
       p(3, 'stubby', 'กริปหน้าสั้น', 'Stubby foregrip', S.foregrips.stubby),
       p(4, 'boxy', 'กริปหน้าทรงเหลี่ยม', 'Square foregrip', S.foregrips.boxy),
       p(5, 'ribbed', 'กริปหน้าลายบั้ง', 'Ribbed foregrip', S.foregrips.ribbed),
+      p(6, 'long', 'กริปหน้าทรงเฉียงยาว', 'Long angled foregrip', S.foregrips.angled),
     ],
   },
   {

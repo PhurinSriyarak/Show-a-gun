@@ -50,9 +50,15 @@ export const CREDITS = {
   m600: sketchfab('SureFire M600DF Game Ready Flashlight', 'mbvisuals1', 'mbvisuals1', 'surefire-m600df-game-ready-flashlight-c04c7a9b2f8346bd90c3938b0af8024a', {
     th: 'ไฟฉาย', en: 'Light',
   }),
-  afg: sketchfab('Low-Poly Magpul AFG', 'notcplkerry', 'notcplkerry', 'low-poly-magpul-afg-a92a52cbb5854f7c8e33507f579073f7', {
-    th: 'กริปหน้าทรงเฉียง', en: 'Angled foregrip',
-  }),
+  afg: {
+    ...sketchfab('Low-Poly Magpul AFG', 'notcplkerry', 'notcplkerry', 'low-poly-magpul-afg-a92a52cbb5854f7c8e33507f579073f7', {
+      th: 'กริปหน้าทรงเฉียง', en: 'Angled foregrip',
+    }),
+    changes: {
+      th: 'ใช้เฉพาะแบบไม่มีแผ่นข้าง ปรับขนาดและตำแหน่ง ให้เปลี่ยนสีได้ และเพิ่มรางสั้นให้จับ',
+      en: 'Used the version without side plates, rescaled, repositioned, made recolourable, and given a short rail to clamp onto.',
+    },
+  },
   harris: sketchfab('Harris Bipod (Low-Poly)', 'GoldbergR', 'GoldbergR', 'harris-bipod-low-poly-daa7dd1e247e453496974a5d252396f4', {
     th: 'ขาทราย', en: 'Bipod',
   }),

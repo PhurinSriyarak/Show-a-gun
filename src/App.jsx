@@ -9,7 +9,7 @@ import { FitPanel, PartPanel, PositionPanel, Rail } from './components/Panels';
 import Credits from './components/Credits';
 import { PhotoDialog, SavesDialog, SearchDialog, ShareDialog } from './components/Dialogs';
 import { IconButton } from './components/ui';
-import { CATEGORIES, findPart } from './data/catalog';
+import { CATEGORIES } from './data/catalog';
 import { DEFAULT_BUILD, decode, encode, randomBuild, settle, slideRange } from './lib/build';
 import { translator } from './lib/i18n';
 import { storage, useHistory } from './lib/store';
@@ -270,7 +270,7 @@ export default function App() {
               )}
             </>
           )}
-          {import.meta.env.DEV && <FitPanel key={findPart('grip', build.grip.id).id} build={build} />}
+          {import.meta.env.DEV && <FitPanel build={build} />}
         </div>
       </main>
       {credits && <Credits t={t} lang={lang} onClose={closeCredits} />}

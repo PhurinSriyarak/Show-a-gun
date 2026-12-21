@@ -101,11 +101,15 @@ export function PositionPanel({ t, lang, build, cat, movable, onCat, onShift, on
   );
 }
 
-/** Development only: line up a .glb, then paste the result into catalog.js. */
+/** Development only: line up each .glb in the build, then paste the result into catalog.js. */
 export function FitPanel({ build }) {
-  const part = CATEGORIES.map((c) => findPart(c.id, build[c.id].id)).find((x) => x.model);
+  const parts = CATEGORIES.map((c) => findPart(c.id, build[c.id].id)).filter((x) => x.model);
+  if (!parts.length) return null;
+  return <div className="fits">{parts.map((part) => <FitOne key={part.model} part={part} />)}</div>;
+}
+
+function FitOne({ part }) {
   const [, redraw] = useState(0);
-  if (!part) return null;
   const { position, rotation, scale } = part.fit;
   const set = (key, i, v) => {
     const value = key === 'scale' ? v : part.fit[key].map((old, j) => (j === i ? v : old));

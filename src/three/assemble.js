@@ -156,24 +156,33 @@ function partGeometry(cat, part, ctx) {
 export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: CATEGORIES.find((c) => c.id === 'handguard').parts[0] }) {
   const group = new THREE.Group();
   const body = bodyMaterial(color, part.finish || def.finish);
+  const drawn = () => {
+    for (const { slot, geometry } of partGeometry(def.id, part, ctx)) {
+      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : slot === 'stipple' ? bodyMaterial(color, 'stipple') : FIXED[slot]));
+    }
+  };
   if (part.model) {
     const entry = loadModel(part.model);
     if (entry.scene) {
-      const model = entry.scene.clone();
-      model.traverse((o) => {
-        if (o.isMesh) o.material = body;
+      // `node` takes one object from a file that holds several versions
+      const source = part.node ? entry.scene.getObjectByName(part.node) : entry.scene;
+      source.updateWorldMatrix(true, false);
+      const inner = source.clone();
+      inner.matrix.copy(source.matrixWorld).decompose(inner.position, inner.quaternion, inner.scale);
+      // the file's own material names say which pieces stay metal (`slots`); the rest takes the colour
+      inner.traverse((o) => {
+        if (o.isMesh) o.material = FIXED[part.slots?.[o.material.name]] || body;
       });
+      const model = new THREE.Group().add(inner);
       const { position, rotation, scale } = part.fit;
       model.position.set(...position);
       model.rotation.set(...rotation.map(THREE.MathUtils.degToRad));
       model.scale.setScalar(scale);
       group.add(model);
+      // anything drawn in code that goes with it, such as a rail to clamp onto
+      if (part.build) drawn();
     }
-  } else {
-    for (const { slot, geometry } of partGeometry(def.id, part, ctx)) {
-      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : slot === 'stipple' ? bodyMaterial(color, 'stipple') : FIXED[slot]));
-    }
-  }
+  } else drawn();
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = !o.material.transparent;
