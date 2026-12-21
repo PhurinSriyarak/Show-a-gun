@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from './kit';
+import { reachAt } from './handguards';
 import { CATEGORIES, COLORS, findPart } from '../data/catalog';
 import { baseX } from '../lib/build';
 
@@ -202,11 +203,13 @@ export function assemble(build) {
     else if (def.mount) {
       const side = def.mount === 'side' ? pick.side || def.sides[0] : def.mount;
       holder.position.x = baseX(build, def.id) + (pick.dx || 0);
+      // a shroud is wider at the front: sit on the widest part under this one
+      const reach = () => reachAt(hg, holder.position.x + new THREE.Box3().setFromObject(part).min.x);
       if (def.mount === 'side') {
         part.rotation.x = TURN[side];
         if (side === 'top') holder.position.y = 33;
-        else holder.position.z = side === 'left' ? hg.side : -hg.side;
-      } else holder.position.y = side === 'top' ? 33 : hg.bottom;
+        else holder.position.z = (side === 'left' ? 1 : -1) * reach().side;
+      } else holder.position.y = side === 'top' ? 33 : reach().bottom;
     }
     holder.userData.home = holder.position.clone();
     root.add(holder);

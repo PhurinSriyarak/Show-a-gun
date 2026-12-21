@@ -12,6 +12,7 @@ import { lowers, triggers } from '../three/lowers';
 import { uppers } from '../three/uppers';
 import { magazines } from '../three/magazines';
 import { adapters, stocks } from '../three/stocks';
+import { handguards, shroudReach } from '../three/handguards';
 
 export const COLORS = [
   { id: 'black', hex: '#2b2f32', th: 'ดำ', en: 'Black' },
@@ -47,12 +48,20 @@ export const CATEGORIES = [
   {
     id: 'handguard', th: 'ประกับหน้า', en: 'Handguard', finish: 'alu', explode: [-70, 70],
     parts: [
-      p(1, 'slot10', 'ประกับเจาะช่อง 10"', 'Slotted rail 10"', S.handguards.slot10, { len: 250, side: 22, bottom: -22 }),
-      p(2, 'slot13', 'ประกับเจาะช่อง 13"', 'Slotted rail 13"', S.handguards.slot13, { len: 330, side: 22, bottom: -22 }),
-      p(3, 'blade12', 'ประกับช่องเฉียง 12"', 'Angled-cut rail 12"', S.handguards.blade12, { len: 300, side: 22, bottom: -22 }),
-      p(4, 'quad9', 'ประกับราง 4 ด้าน 9"', 'Quad rail 9"', S.handguards.quad9, { len: 230, side: 27, bottom: -27 }),
-      p(5, 'classic', 'ประกับกลมคลาสสิก', 'Classic round', S.handguards.classic, { len: 196, side: 25, bottom: -25, finish: 'poly' }),
-      p(6, 'hex11', 'ประกับรังผึ้ง 11"', 'Honeycomb rail 11"', S.handguards.hex11, { len: 280, side: 22, bottom: -22 }),
+      p(1, 'slot10', 'ประกับเจาะช่อง 10"', 'Slotted rail 10"', handguards.slot10, { len: 250, side: 22, bottom: -22 }),
+      p(2, 'slot13', 'ประกับเจาะช่อง 13"', 'Slotted rail 13"', handguards.slot13, { len: 330, side: 22, bottom: -22 }),
+      p(3, 'blade12', 'ประกับช่องเฉียง 12"', 'Angled-cut rail 12"', handguards.blade12, { len: 300, side: 22, bottom: -22 }),
+      p(4, 'quad9', 'ประกับราง 4 ด้าน 9"', 'Quad rail 9"', handguards.quad9, { len: 230, side: 27, bottom: -27 }),
+      p(5, 'classic', 'ประกับกลมคลาสสิก', 'Classic round', handguards.classic, { len: 196, side: 25, bottom: -25, finish: 'poly' }),
+      p(6, 'hex11', 'ประกับรังผึ้ง 11"', 'Honeycomb rail 11"', handguards.hex11, { len: 280, side: 22, bottom: -22 }),
+      p(7, 'truss95', 'ประกับโครงถัก 9.5"', 'Truss rail 9.5"', handguards.truss95, { len: 241, side: 22, bottom: -22 }),
+      p(8, 'truss137', 'ประกับโครงถัก 13.7"', 'Truss rail 13.7"', handguards.truss137, { len: 348, side: 22, bottom: -22 }),
+      p(9, 'truss15', 'ประกับโครงถัก 15"', 'Truss rail 15"', handguards.truss15, { len: 381, side: 22, bottom: -22 }),
+      p(10, 'truss17', 'ประกับโครงถัก 17"', 'Truss rail 17"', handguards.truss17, { len: 432, side: 22, bottom: -22 }),
+      // base: length over the barrel; the rest covers a suppressor, so the barrel ends inside
+      p(11, 'sd12', 'ประกับครอบเก็บเสียง 12.75"', 'Suppressor shroud rail 12.75"', handguards.sd12, { len: 324, base: 222, side: 22, bottom: -22, wide: shroudReach(222) }),
+      p(12, 'sd15', 'ประกับครอบเก็บเสียง 15.5"', 'Suppressor shroud rail 15.5"', handguards.sd15, { len: 394, base: 292, side: 22, bottom: -22, wide: shroudReach(292) }),
+      p(13, 'sd16', 'ประกับครอบเก็บเสียง 16.5"', 'Suppressor shroud rail 16.5"', handguards.sd16, { len: 419, base: 328, side: 22, bottom: -22, wide: shroudReach(328) }),
     ],
   },
   {
@@ -62,6 +71,7 @@ export const CATEGORIES = [
       p(2, 'b12', 'ลำกล้อง 12.5"', '12.5" barrel', S.barrels.b12, { len: 318 }),
       p(3, 'b14', 'ลำกล้อง 14.5"', '14.5" barrel', S.barrels.b14, { len: 368 }),
       p(4, 'b16', 'ลำกล้องเซาะร่อง 16"', '16" fluted barrel', S.barrels.b16, { len: 406 }),
+      p(5, 'b18', 'ลำกล้องเซาะร่อง 18"', '18" fluted barrel', S.barrels.b18, { len: 457 }),
     ],
   },
   {

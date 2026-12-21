@@ -22,6 +22,9 @@ export function baseX(build, cat) {
 }
 
 const sameCal = (a, b) => (a.cal || 0) === (b.cal || 0);
+/** The barrel sticks out past a handguard, or ends inside the wide front of a suppressor shroud. */
+const reaches = (hg, barrel) => (hg.base ? barrel.len >= hg.base && barrel.len <= hg.len - 40 : barrel.len >= hg.len + 10);
+const family = (part) => part.id.replace(/\d+$/, '');
 
 /** Keep a build physically sensible; reports the part it had to change. */
 export function settle(build, changed) {
@@ -29,13 +32,17 @@ export function settle(build, changed) {
   let note = null;
   const hg = findPart('handguard', next.handguard.id);
   const barrel = findPart('barrel', next.barrel.id);
-  if (barrel.len < hg.len + 10) {
+  if (!reaches(hg, barrel)) {
     const fix = changed === 'barrel' ? 'handguard' : 'barrel';
     const list = CATEGORY[fix].parts;
+    // the longest handguard that fits, of the same family if one does, else the same kind
+    const longest = [...list].sort((a, b) => b.len - a.len);
     const fit =
       fix === 'barrel'
-        ? list.find((b) => b.len >= hg.len + 10)
-        : [...list].sort((a, b) => b.len - a.len).find((h) => h.len + 10 <= barrel.len);
+        ? list.find((b) => reaches(hg, b))
+        : [(h) => family(h) === family(hg), (h) => !h.base === !hg.base, () => true]
+            .map((like) => longest.find((h) => like(h) && reaches(h, barrel)))
+            .find(Boolean);
     next[fix] = { ...next[fix], id: fit.id };
     note = { cat: fix, part: fit };
   }

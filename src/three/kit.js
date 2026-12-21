@@ -108,8 +108,8 @@ export class Kit {
     return g;
   }
 
-  /** Side profile (XY) extruded across the width (Z). */
-  side(points, width, { slot, bevel = 1.2, holes = [], z = 0 } = {}) {
+  /** Side profile (XY) extruded across the width (Z). `curve` and `rings` set how finely corners and bevels are cut. */
+  side(points, width, { slot, bevel = 1.2, holes = [], z = 0, curve = 7, rings = 2 } = {}) {
     const shape = outline(holes.length ? roomFor(bevel, points) : points);
     shape.holes = holes.map((h) => outline(roomFor(bevel, h, true), THREE.Path));
     const g = new THREE.ExtrudeGeometry(shape, {
@@ -118,8 +118,8 @@ export class Kit {
       bevelSize: bevel,
       bevelThickness: bevel,
       bevelOffset: -bevel,
-      bevelSegments: 2,
-      curveSegments: 7,
+      bevelSegments: rings,
+      curveSegments: curve,
     });
     g.translate(0, 0, z - width / 2 + bevel);
     return this.add(toCreasedNormals(g, 0.36), slot);
