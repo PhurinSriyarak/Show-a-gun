@@ -189,7 +189,7 @@ export function assemble(build) {
   root.scale.setScalar(MM);
   const hg = findPart('handguard', build.handguard.id);
   const muzzleX = -findPart('barrel', build.barrel.id).len;
-  const ctx = { front: -hg.len + 18, rear: 184, hg };
+  const ctx = { front: -hg.len + 18, rear: 184, hg, mount: build.adapter.id };
   for (const def of CATEGORIES) {
     const pick = build[def.id];
     if (pick.id === 'none') continue;

@@ -6,9 +6,11 @@
 //        (position in mm, rotation in degrees, scale). See README.
 // credit key in credits.js when someone else made the model
 // cal    9 for 9mm lowers and magazines; parts only pair with the same cal
+// rail   stock that clamps to a 1913 rail, so it needs the rail adapter
 import * as S from '../three/shapes';
 import { lowers, triggers } from '../three/lowers';
 import { magazines } from '../three/magazines';
+import { adapters, stocks } from '../three/stocks';
 
 export const COLORS = [
   { id: 'black', hex: '#2b2f32', th: 'ดำ', en: 'Black' },
@@ -71,16 +73,28 @@ export const CATEGORIES = [
   {
     id: 'stock', th: 'พานท้าย', en: 'Stock', finish: 'poly', explode: [140, -4],
     parts: [
-      p(1, 'carbine', 'พานท้ายปรับระดับ', 'Adjustable carbine stock', S.stocks.carbine),
-      p(2, 'frame', 'พานท้ายโครงโปร่ง', 'Open-frame stock', S.stocks.frame),
-      p(3, 'fixed', 'พานท้ายตายตัว', 'Fixed rifle stock', S.stocks.fixed),
-      p(4, 'pdw', 'พานท้าย PDW สั้น', 'Compact PDW stock', S.stocks.pdw),
-      p(5, 'le', 'พานท้ายทรง M4', 'M4-style stock', S.stocks.le),
-      p(6, 'sniper', 'พานท้ายสไนเปอร์', 'Precision stock', S.stocks.sniper),
-      p(7, 'riser', 'พานท้ายมีรองแก้ม', 'Stock with cheek rest', S.stocks.riser),
-      p(8, 'comb', 'พานท้ายสไนเปอร์โครงโปร่ง', 'Open-frame precision stock', S.stocks.comb),
-      p(9, 'bagrest', 'พานท้ายโครงใหญ่ฐานราบ', 'Flat-foot frame stock', S.stocks.bagrest),
-      p(10, 'marksman', 'พานท้ายสไนเปอร์ปรับละเอียด', 'Dial-adjust precision stock', S.stocks.marksman),
+      p(1, 'carbine', 'พานท้ายปรับระดับ', 'Adjustable carbine stock', stocks.carbine),
+      p(2, 'frame', 'พานท้ายโครงโปร่ง', 'Open-frame stock', stocks.frame),
+      p(3, 'fixed', 'พานท้ายตายตัว', 'Fixed rifle stock', stocks.fixed),
+      p(4, 'pdw', 'พานท้าย PDW สั้น', 'Compact PDW stock', stocks.pdw),
+      p(5, 'le', 'พานท้ายทรง M4', 'M4-style stock', stocks.le),
+      p(6, 'sniper', 'พานท้ายสไนเปอร์', 'Precision stock', stocks.sniper),
+      p(7, 'riser', 'พานท้ายมีรองแก้ม', 'Stock with cheek rest', stocks.riser),
+      p(8, 'comb', 'พานท้ายสไนเปอร์โครงโปร่ง', 'Open-frame precision stock', stocks.comb),
+      p(9, 'bagrest', 'พานท้ายโครงใหญ่ฐานราบ', 'Flat-foot frame stock', stocks.bagrest),
+      p(10, 'marksman', 'พานท้ายสไนเปอร์ปรับละเอียด', 'Dial-adjust precision stock', stocks.marksman),
+      p(11, 'flatrod', 'พานท้าย PDW ก้านแบน', 'Flat-rod PDW stock', stocks.flatrod),
+      p(12, 'dualfold', 'พานท้ายพับได้สองทาง', 'Two-way folding stock', stocks.dualfold, { rail: true }),
+      p(13, 'skelfold', 'พานท้ายพับโครงกระดูก', 'Skeleton folding stock', stocks.skelfold, { rail: true }),
+      p(14, 'telefold', 'พานท้ายพับยืดหดได้', 'Telescoping folding stock', stocks.telefold, { rail: true }),
+      p(15, 'visor', 'พานท้ายพับทรงต่ำ (ใส่หน้ากาก)', 'Low folding stock for masks', stocks.visor, { rail: true }),
+    ],
+  },
+  {
+    id: 'adapter', th: 'ฐานพานท้าย', en: 'Stock mount', finish: 'alu', explode: [70, -62],
+    parts: [
+      { n: 0, id: 'none', th: 'ไม่ใส่ (ท่อพานท้ายปกติ)', en: 'None (standard tube)' },
+      p(1, 'rail', 'อะแดปเตอร์ราง Picatinny', 'Picatinny stock adapter', adapters.rail),
     ],
   },
   {
@@ -209,7 +223,7 @@ export const CATEGORIES = [
     id: 'sling', th: 'หูสลิง', en: 'Sling mount', finish: 'steel', explode: [96, 60],
     parts: [
       none,
-      p(1, 'qd', 'หูกวินท้ายโครง', 'Rear QD swivel', S.slings.qd, { fixedColor: true }),
+      p(1, 'qd', 'หูกวินท้ายโครง', 'Rear QD swivel', S.slings.qd, { fixedColor: true, fits: (c) => c.mount || 'none' }),
       p(2, 'loop', 'หูสลิงสองข้าง', 'Two-sided loop plate', S.slings.loop, { fixedColor: true }),
       p(3, 'front', 'หูกวินประกับหน้า', 'Handguard QD swivel', S.slings.front, { fixedColor: true, fits: (c) => c.hg.id }),
     ],
@@ -226,5 +240,5 @@ export const DEFAULT_BUILD = {
   trigger: pick('curved'), stock: pick('frame', 'od'), grip: pick('ergo', 'od'), foregrip: pick('angled', 'od'),
   optic: pick('holomag'), light: pick('none'), laser: pick('none'), magazine: pick('poly30', 'od'),
   muzzle: pick('can'), sights: pick('none'), bipod: pick('none'), handstop: pick('none'),
-  cover: pick('none'), sling: pick('none'),
+  cover: pick('none'), sling: pick('none'), adapter: pick('none'),
 };
