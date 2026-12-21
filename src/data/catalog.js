@@ -5,7 +5,10 @@
 // model  OR a .glb in /public, with `fit` telling where it sits
 //        (position in mm, rotation in degrees, scale). See README.
 // credit key in credits.js when someone else made the model
+// cal    9 for 9mm lowers and magazines; parts only pair with the same cal
 import * as S from '../three/shapes';
+import { lowers, triggers } from '../three/lowers';
+import { magazines } from '../three/magazines';
 
 export const COLORS = [
   { id: 'black', hex: '#2b2f32', th: 'ดำ', en: 'Black' },
@@ -31,9 +34,10 @@ export const CATEGORIES = [
   {
     id: 'lower', th: 'โครงล่าง', en: 'Lower', finish: 'alu', explode: [40, -42],
     parts: [
-      p(1, 'forged', 'โครงล่างมาตรฐาน', 'Forged lower', S.lowers.forged),
-      p(2, 'billet', 'โครงล่างเซาะร่อง', 'Billet lower', S.lowers.billet),
-      p(3, 'skeleton', 'โครงล่างเจาะเบา', 'Skeleton lower', S.lowers.skeleton),
+      p(1, 'forged', 'โครงล่างมาตรฐาน', 'Forged lower', lowers.forged),
+      p(2, 'billet', 'โครงล่างเซาะร่อง', 'Billet lower', lowers.billet),
+      p(3, 'skeleton', 'โครงล่างเจาะเบา', 'Skeleton lower', lowers.skeleton),
+      p(4, 'pistol', 'โครงล่าง 9mm', '9mm lower', lowers.pistol, { cal: 9 }),
     ],
   },
   {
@@ -59,9 +63,9 @@ export const CATEGORIES = [
   {
     id: 'trigger', th: 'ไกปืน', en: 'Trigger', finish: 'steel', explode: [30, -110],
     parts: [
-      p(1, 'curved', 'ไกโค้ง', 'Curved trigger', S.triggers.curved),
-      p(2, 'straight', 'ไกตรง', 'Flat trigger', S.triggers.straight),
-      p(3, 'skeleton', 'ไกเจาะเบา', 'Skeleton trigger', S.triggers.skeleton),
+      p(1, 'curved', 'ไกโค้ง', 'Curved trigger', triggers.curved),
+      p(2, 'straight', 'ไกตรง', 'Flat trigger', triggers.straight),
+      p(3, 'skeleton', 'ไกเจาะเบา', 'Skeleton trigger', triggers.skeleton),
     ],
   },
   {
@@ -74,6 +78,9 @@ export const CATEGORIES = [
       p(5, 'le', 'พานท้ายทรง M4', 'M4-style stock', S.stocks.le),
       p(6, 'sniper', 'พานท้ายสไนเปอร์', 'Precision stock', S.stocks.sniper),
       p(7, 'riser', 'พานท้ายมีรองแก้ม', 'Stock with cheek rest', S.stocks.riser),
+      p(8, 'comb', 'พานท้ายสไนเปอร์โครงโปร่ง', 'Open-frame precision stock', S.stocks.comb),
+      p(9, 'bagrest', 'พานท้ายโครงใหญ่ฐานราบ', 'Flat-foot frame stock', S.stocks.bagrest),
+      p(10, 'marksman', 'พานท้ายสไนเปอร์ปรับละเอียด', 'Dial-adjust precision stock', S.stocks.marksman),
     ],
   },
   {
@@ -85,7 +92,7 @@ export const CATEGORIES = [
       p(4, 'gwh15', 'กริป GWH-15', 'GWH-15 grip', null, {
         credit: 'gwh15',
         model: 'models/parts/grip/GWH-15_Rifle_Grip.glb',
-        fit: { position: [205, -147, 15.4], rotation: [90, 0, 180], scale: 1 },
+        fit: { position: [216, -152.7, 15.4], rotation: [90, 0, 180], scale: 1 },
       }),
       p(5, 'slotted', 'กริปอะลูมิเนียมเซาะร่อง', 'Slotted metal grip', S.grips.slotted, { finish: 'alu' }),
       p(6, 'stippled', 'กริปผิวหยาบเต็มชิ้น', 'Full-texture grip', S.grips.stippled),
@@ -137,13 +144,16 @@ export const CATEGORIES = [
   {
     id: 'magazine', th: 'แม็กกาซีน', en: 'Magazine', finish: 'poly', explode: [-10, -120],
     parts: [
-      p(1, 'poly30', 'แม็กโพลิเมอร์ยาว', 'Long polymer magazine', S.magazines.poly30),
-      p(2, 'poly20', 'แม็กโพลิเมอร์สั้น', 'Short polymer magazine', S.magazines.poly20),
-      p(3, 'steel30', 'แม็กเหล็ก', 'Metal magazine', S.magazines.steel30, { finish: 'alu' }),
-      p(4, 'drum', 'แม็กดรัม', 'Drum magazine', S.magazines.drum),
-      p(5, 'clear30', 'แม็กใสเห็นลูก BB', 'Clear magazine with BBs', S.magazines.clear30),
-      p(6, 'discdrum', 'แม็กดรัมหน้าจาน', 'Disc-face drum', S.magazines.discdrum),
-      p(7, 'slimdrum', 'แม็กดรัมบาง', 'Slim drum', S.magazines.slimdrum),
+      p(1, 'poly30', 'แม็กโพลิเมอร์ยาว', 'Long polymer magazine', magazines.poly30),
+      p(2, 'poly20', 'แม็กโพลิเมอร์สั้น', 'Short polymer magazine', magazines.poly20),
+      p(3, 'steel30', 'แม็กเหล็กยาว', 'Long metal magazine', magazines.steel30, { finish: 'alu' }),
+      p(10, 'steel20', 'แม็กเหล็กสั้น', 'Short metal magazine', magazines.steel20, { finish: 'alu' }),
+      p(4, 'drum', 'แม็กดรัม', 'Drum magazine', magazines.drum),
+      p(5, 'clear30', 'แม็กใสเห็นลูก', 'Clear magazine', magazines.clear30),
+      p(6, 'discdrum', 'แม็กดรัมหน้าจาน', 'Disc-face drum', magazines.discdrum),
+      p(7, 'slimdrum', 'แม็กดรัมบาง', 'Slim drum', magazines.slimdrum),
+      p(8, 'nine', 'แม็ก 9mm ยาว', '9mm stick magazine', magazines.nine, { cal: 9 }),
+      p(9, 'ninedrum', 'แม็กดรัม 9mm', '9mm drum', magazines.ninedrum, { cal: 9 }),
     ],
   },
   {

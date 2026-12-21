@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CATEGORIES, findPart } from '../data/catalog';
 import { assemble, makePart, whenReady, MM } from './assemble';
+import { holdBuild } from './hold';
 
 function softboxRoom() {
   const scene = new THREE.Scene();
@@ -41,6 +42,17 @@ export function softenShadow(light) {
   light.shadow.normalBias = 0.03;
 }
 
+/** Point the main light at a subject, with a shadow area just big enough for it. */
+export function aimSun(light, { center, reach = 7, behind = false }) {
+  const k = reach / 7;
+  light.position.copy(center).add(new THREE.Vector3(-2, 9, behind ? -5 : 5).multiplyScalar(k));
+  light.target.position.copy(center);
+  light.target.updateMatrixWorld();
+  Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 24 * k });
+  light.shadow.camera.updateProjectionMatrix();
+  light.shadow.normalBias = 0.03 * Math.max(1, k) ** 2; // a wider map needs more room against speckles
+}
+
 let shop;
 function studio() {
   if (shop) return shop;
@@ -54,7 +66,6 @@ function studio() {
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   softenShadow(key);
-  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 24 });
   const fill = new THREE.DirectionalLight('#fff', 1.1);
   fill.position.set(2, 5, -8);
   scene.add(key, key.target, fill);
@@ -65,24 +76,23 @@ function studio() {
   return shop;
 }
 
-function shoot(object, dir, w, h, { background = null, shadow = false, margin = 1.08, type = 'image/png' } = {}) {
+function shoot(object, dir, w, h, { background = null, shadow = false, margin = 1.08, type = 'image/png', held = null } = {}) {
   const { gl, scene, key, floor, camera } = studio();
   gl.setPixelRatio(1);
   gl.setSize(w, h, false);
   scene.background = background && new THREE.Color(background);
   scene.add(object);
   object.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(object, true);
+  const box = held ? held.view : new THREE.Box3().setFromObject(object, true);
   const center = box.getCenter(new THREE.Vector3());
   camera.aspect = w / h;
   camera.position.copy(center).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDistance(box, dir, camera, margin)));
   camera.lookAt(center);
   camera.updateProjectionMatrix();
-  key.position.copy(center).add(new THREE.Vector3(-2, 9, dir[2] < 0 ? -5 : 5));
-  key.target.position.copy(center);
+  aimSun(key, { center: held ? held.box.getCenter(new THREE.Vector3()) : center, reach: held ? 11 : 6, behind: dir[2] < 0 });
   key.castShadow = shadow;
   floor.visible = shadow;
-  floor.position.y = box.min.y - 0.25;
+  floor.position.y = held ? held.floor : box.min.y - 0.25;
   gl.render(scene, camera);
   scene.remove(object);
   return gl.domElement.toDataURL(type, 0.92);
@@ -127,8 +137,11 @@ export const ANGLES = [
   { id: 'rearRight', dir: [1, 0.35, -1] },
 ];
 
-export async function photo(build, angle, width, background) {
+export async function photo(build, angle, width, background, figure) {
   await whenReady(build);
   const h = Math.round((width * 9) / 16);
-  return shoot(assemble(build), angle.dir, width, h, { background, shadow: true, margin: 1.14 });
+  const held = figure && holdBuild(figure, build);
+  const object = new THREE.Group().add(assemble(build));
+  if (held) object.add(held.mesh.clone());
+  return shoot(object, angle.dir, width, h, { background, shadow: true, margin: held ? 1.04 : 1.14, held });
 }

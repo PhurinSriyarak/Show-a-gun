@@ -58,6 +58,17 @@ export const CREDITS = {
   }),
 };
 
+/** The figure in the "in hand" view. Fill in author, authorUrl, url and license once known. */
+export const FIGURE_CREDIT = {
+  title: 'Hatsune Miku (miku.fbx)',
+  author: null,
+  character: { label: 'Hatsune Miku, © Crypton Future Media, Inc. 2007', url: 'https://piapro.net/intl/en_for_creators.html' },
+  about: {
+    th: 'สิ่งที่ปรับ: ใส่กระดูกให้จัดท่าได้ ทำแขนเสื้อให้สั้นลง และเก็บพื้นผิวให้เรียบ',
+    en: 'Changes: added a skeleton so it can be posed, shortened the sleeves, cleaned up the surfaces.',
+  },
+};
+
 export const TOOLS = [
   ['React', 'https://react.dev', 'MIT'],
   ['Three.js', 'https://threejs.org', 'MIT'],
