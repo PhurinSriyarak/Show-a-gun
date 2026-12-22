@@ -5,6 +5,8 @@ const TEXT = {
   photo: ['ถ่ายรูป', 'Photo'],
   share: ['แชร์', 'Share'],
   details: ['แยกชิ้น', 'Exploded view'],
+  gun: ['รุ่นปืน', 'Gun'],
+  gunNote: ['แต่ละรุ่นแต่งแยกกัน สลับไปมาได้ ของที่แต่งไว้ไม่หาย', 'Each gun keeps its own parts and colours when you switch.'],
   hold: ['ท่าถือปืน', 'In hand'],
   holdLoading: ['กำลังโหลดตัวละคร…', 'Loading the figure…'],
   holdFailed: ['โหลดตัวละครไม่ได้ ลองกดใหม่อีกครั้ง', 'Could not load the figure. Try again.'],

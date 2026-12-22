@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Download, Search, Trash2 } from 'lucide-react';
-import { CATEGORIES, findPart } from '../data/catalog';
-import { decode, encode, usedParts } from '../lib/build';
+import { GUNS, gunOf, partOf } from '../data/catalog';
+import { decode, encode, looksLikeCode, usedParts } from '../lib/build';
 import { ANGLES, photo } from '../three/studio';
 import { storage } from '../lib/store';
 import { Dialog, Thumb } from './ui';
@@ -9,18 +9,23 @@ import { Dialog, Thumb } from './ui';
 // The sandboxed preview page cannot download files or share its address.
 const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 
-export function SearchDialog({ t, lang, build, onClose, onPart, onBuild }) {
+export function SearchDialog({ t, lang, build, onClose, onGun, onPart, onBuild }) {
   const [q, setQ] = useState('');
   const text = q.trim().toLowerCase();
-  const looksLikeCode = /sg1-/i.test(text);
-  const code = looksLikeCode ? decode(q) : null;
-  const hits = looksLikeCode
+  const isCode = looksLikeCode(text);
+  const code = isCode ? decode(q) : null;
+  const match = (...names) => names.map((x) => `${x.th} ${x.en}`).join(' ').toLowerCase().includes(text);
+  // parts of the gun being built, after any gun the words name
+  const hits = isCode
     ? []
-    : CATEGORIES.flatMap((c) =>
-        c.parts
-          .filter((x) => x.id !== 'none' && `${c.th} ${c.en} ${x.th} ${x.en}`.toLowerCase().includes(text))
-          .map((part) => ({ c, part })),
-      );
+    : [
+        ...GUNS.filter((g) => text && match(g)).map((g) => ({ key: g.id, def: g, name: g, note: t('gun'), on: g.id === build.gun, pick: () => onGun(g.id) })),
+        ...gunOf(build).categories.flatMap((c) =>
+          c.parts
+            .filter((x) => x.id !== 'none' && match(c, x))
+            .map((x) => ({ key: `${c.id}/${x.id}`, def: c, part: x, color: build[c.id].color, name: x, note: c[lang], on: build[c.id].id === x.id, pick: () => onPart(c.id, x.id) })),
+        ),
+      ];
   return (
     <Dialog title={t('search')} closeLabel={t('close')} onClose={onClose}>
       <form
@@ -28,21 +33,21 @@ export function SearchDialog({ t, lang, build, onClose, onPart, onBuild }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (code) onBuild(code);
-          else if (text && hits[0]) onPart(hits[0].c.id, hits[0].part.id);
+          else if (text) hits[0]?.pick();
         }}
       >
         <Search size={18} />
         <input data-focus type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('search')} />
       </form>
       {code && <button type="button" className="primary" onClick={() => onBuild(code)}>{t('openCode')}</button>}
-      {looksLikeCode && !code && <p className="note" role="status">{t('badCode')}</p>}
-      {!looksLikeCode && !hits.length && <p className="note" role="status">{t('noneFound')}</p>}
+      {isCode && !code && <p className="note" role="status">{t('badCode')}</p>}
+      {!isCode && !hits.length && <p className="note" role="status">{t('noneFound')}</p>}
       <ul className="hits">
-        {hits.map(({ c, part }) => (
-          <li key={`${c.id}/${part.id}`}>
-            <button type="button" aria-pressed={build[c.id].id === part.id} onClick={() => onPart(c.id, part.id)}>
-              <Thumb cat={c.id} id={part.id} color={build[c.id].color} />
-              <span>{part[lang]}<small>{c[lang]}</small></span>
+        {hits.map((h) => (
+          <li key={h.key}>
+            <button type="button" aria-pressed={h.on} onClick={h.pick}>
+              <Thumb def={h.def} part={h.part} color={h.color} />
+              <span>{h.name[lang]}<small>{h.note}</small></span>
             </button>
           </li>
         ))}
@@ -113,7 +118,7 @@ export function SavesDialog({ t, lang, build, onClose, onBuild, say }) {
             <li key={s.id}>
               <span>
                 {s.name}
-                {b && <small>{usedParts(b).length} {t('parts')} · {findPart('handguard', b.handguard.id)[lang]}</small>}
+                {b && <small>{gunOf(b)[lang]} · {usedParts(b).length} {t('parts')} · {partOf(b, 'handguard')[lang]}</small>}
               </span>
               <button type="button" disabled={!b} onClick={() => onBuild(b)}>{t('open')}</button>
               <button type="button" className="icon" aria-label={`${t('remove')} ${s.name}`} title={t('remove')} onClick={() => write(list.filter((x) => x.id !== s.id))}>

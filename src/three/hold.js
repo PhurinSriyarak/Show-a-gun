@@ -5,7 +5,7 @@
 // until they touch it. So the pose follows whatever parts are on the build.
 // Gun space: mm, muzzle at -X, up +Y, shooter's left +Z.
 import * as THREE from 'three';
-import { CATEGORIES } from '../data/catalog';
+import { gunOf } from '../data/catalog';
 import { assemble, modelStore, MM } from './assemble';
 import { FINGERS, SIDE, SIZE, Skeleton, Surface, X, Y, Z, about, align, bend, swing, v } from './skeleton';
 
@@ -30,10 +30,23 @@ const AIM = {
   hair: { L: [10, 14, 10, 6, 2, 0], R: [16, 26, 22, 14, 6, 0] },
 };
 
+/**
+ * How each gun is held.
+ *   palm    where the right palm goes, and the parts its fingers close on
+ *   elbow   which way the right elbow points
+ *   rest    parts the left hand may lie under, from `back` (x) forward
+ */
+const HOLD = {
+  m4: { palm: [174.4, -72.6, -19], around: ['grip', 'lower'], elbow: [0.25, -0.75, -0.75], rest: ['handguard', 'foregrip', 'handstop', 'bipod', 'cover'], back: -30 },
+  // (a low elbow keeps the sleeve clear of the bolt handle)
+  bullpup: { palm: [174.4, -92, -22.4], around: ['chassis'], elbow: [0.2, -1, -0.3], rest: ['handguard', 'chassis'], back: 20 },
+};
+
 /* ---------- the pose ---------- */
 
 /** The figure's bones in the aiming stance, for a build assembled at full size (1 unit = 1 mm). */
-export function stand(figure, root) {
+export function stand(figure, root, gun = 'm4') {
+  const hold = HOLD[gun];
   root.updateMatrixWorld(true);
   const sk = new Skeleton(figure);
   const body = ({ yaw = 0, lean = 0, roll = 0 }) => about(Z, lean).multiply(about(X, -roll)).multiply(about(Y, -(90 + yaw)));
@@ -84,7 +97,7 @@ export function stand(figure, root) {
     const shoulder = sk.at('upperArmL');
     const arm = sk.lengthOf('L').reduce((a, b) => a + b);
     const boxOf = (name) => (root.children.some((c) => c.name === name) ? new Surface(root, [name]).box() : null);
-    const guard = new Surface(root, ['handguard', 'foregrip', 'handstop', 'bipod', 'cover']);
+    const guard = new Surface(root, hold.rest);
     const rail = boxOf('handguard');
     const grip = boxOf('foregrip');
     const upright = grip && grip.max.x - grip.min.x < 90;
@@ -112,7 +125,7 @@ export function stand(figure, root) {
     const ramp = grip && !upright ? (grip.min.x + grip.max.x) / 2 - 20 : null;
     const under = guard.underside(Math.floor(rail.min.x / 5) * 5, 5);
     let best = null;
-    for (let x = -30; x > rail.min.x + 34; x -= 5) {
+    for (let x = hold.back; x > rail.min.x + 34; x -= 5) {
       const low = [-30, -15, 0, 15, 30].map((d) => [d, under(x + d)]);
       const mean = low.reduce((s, l) => s + l[1], 0) / 5;
       const slope = clamp(low.reduce((s, l) => s + l[0] * (l[1] - mean), 0) / 2250, -0.5, 0.5);
@@ -141,9 +154,9 @@ export function stand(figure, root) {
   {
     const f = v(-1, 0, 0).applyQuaternion(about(Y, 12).multiply(about(Z, 8)));
     const hand = align(v(-1, 0, 0), v(0, -1, 0), f, v(0, 1, 0).cross(f));
-    sk.reach('R', v(174.4, -72.6, -19), hand, [0.2, -0.04, 0.035], [0.25, -0.75, -0.75], [0.1, 0.6]);
+    sk.reach('R', v(...hold.palm), hand, [0.2, -0.04, 0.035], hold.elbow, [0.1, 0.6]);
     const wrap = { from: [20, 20, 10] };
-    sk.close('R', { index: { spread: 45, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, ['grip', 'lower']));
+    sk.close('R', { index: { spread: 45, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, hold.around));
     sk.thumb('R', [[0.45, 0.75, 0.4], [0.8, 0.6, -0.15], [0.95, 0.25, -0.2]]);
   }
   support();
@@ -170,7 +183,8 @@ export function stand(figure, root) {
 }
 
 /** Everything on the build that the stance depends on; colours do not matter. */
-export const stanceKey = (build) => [modelStore.version(), ...CATEGORIES.map(({ id }) => `${build[id].id} ${build[id].dx || 0} ${build[id].side || ''}`)].join();
+export const stanceKey = (build) =>
+  [modelStore.version(), build.gun, ...gunOf(build).categories.map(({ id }) => `${build[id].id} ${build[id].dx || 0} ${build[id].side || ''}`)].join();
 
 let last = {};
 /**
@@ -182,7 +196,7 @@ export function holdBuild(figure, build) {
   if (last.figure === figure && last.held.key === key) return last.held;
   const root = assemble(build);
   root.scale.setScalar(1);
-  const skeleton = stand(figure, root);
+  const skeleton = stand(figure, root, build.gun);
   const mesh = figure.bake(skeleton.pose(), SIZE);
   mesh.scale.setScalar(MM);
   mesh.raycast = () => {}; // clicks go through to the gun

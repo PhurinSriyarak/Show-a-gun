@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from './kit';
 import { reachAt } from './handguards';
-import { CATEGORIES, COLORS, findPart } from '../data/catalog';
+import { COLORS, GUNS, gunOf, partOf } from '../data/catalog';
 import { baseX } from '../lib/build';
 
 export const MM = 0.01;
@@ -200,9 +200,10 @@ function loadModel(url) {
   return entry;
 }
 
-/** Resolves once every .glb used by the build has settled. */
-export const whenReady = (build) =>
-  Promise.all(CATEGORIES.map((c) => findPart(c.id, build[c.id].id)).filter((x) => x.model).map((x) => loadModel(x.model).ready));
+const modelsOf = (build) => gunOf(build).categories.map((c) => partOf(build, c.id)).filter((x) => x.model).map((x) => loadModel(x.model));
+/** Whether every .glb used by the build has settled, and a promise for it. */
+export const isReady = (build) => modelsOf(build).every((x) => x.status !== 'loading');
+export const whenReady = (build) => Promise.all(modelsOf(build).map((x) => x.ready));
 
 /** Nudge a .glb into place while developing (see FitPanel). */
 export function updateFit(part, fit) {
@@ -212,18 +213,20 @@ export function updateFit(part, fit) {
 
 /* ---------- parts ---------- */
 
-const geometries = new Map();
-function partGeometry(cat, part, ctx) {
-  const key = part.fits ? `${cat}/${part.id}/${part.fits(ctx)}` : `${cat}/${part.id}`;
-  if (!geometries.has(key)) {
+const geometries = new Map(); // part -> its shape, or one for each thing it adapts to
+function partGeometry(part, ctx) {
+  if (!geometries.has(part)) geometries.set(part, new Map());
+  const made = geometries.get(part);
+  const key = part.fits?.(ctx);
+  if (!made.has(key)) {
     const kit = new Kit();
     part.build(kit, ctx);
-    geometries.set(key, kit.build());
+    made.set(key, kit.build());
   }
-  return geometries.get(key);
+  return made.get(key);
 }
 
-export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: CATEGORIES.find((c) => c.id === 'handguard').parts[0] }) {
+export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: partOf(GUNS[0].start, 'handguard') }) {
   const group = new THREE.Group();
   const body = bodyMaterial(color, part.finish || def.finish);
   const piece = (name) => {
@@ -236,7 +239,7 @@ export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: C
     return node;
   };
   const drawn = () => {
-    for (const { slot, geometry, node } of partGeometry(def.id, part, ctx)) {
+    for (const { slot, geometry, node } of partGeometry(part, ctx)) {
       // pieces that move on their own (bolt, dust cover, ...) get a group each
       (node ? piece(node) : group).add(new THREE.Mesh(geometry, slot === 'body' ? body : FIXED[slot] || bodyMaterial(color, slot)));
     }
@@ -277,13 +280,14 @@ const TURN = { left: 0, top: -Math.PI / 2, right: Math.PI };
 export function assemble(build) {
   const root = new THREE.Group();
   root.scale.setScalar(MM);
-  const hg = findPart('handguard', build.handguard.id);
-  const muzzleX = -findPart('barrel', build.barrel.id).len;
-  const ctx = { front: -hg.len + 18, rear: 184, hg, mount: build.adapter.id };
-  for (const def of CATEGORIES) {
+  const { categories, rail } = gunOf(build);
+  const hg = partOf(build, 'handguard');
+  const muzzleX = -partOf(build, 'barrel').len;
+  const ctx = { front: -hg.len + 18, rear: rail - 2, hg, mount: build.adapter?.id };
+  for (const def of categories) {
     const pick = build[def.id];
     if (pick.id === 'none') continue;
-    const part = makePart(def, findPart(def.id, pick.id), pick.color, ctx);
+    const part = makePart(def, partOf(build, def.id), pick.color, ctx);
     const holder = new THREE.Group();
     holder.name = def.id;
     holder.add(part);
@@ -300,7 +304,7 @@ export function assemble(build) {
         else holder.position.z = (side === 'left' ? 1 : -1) * reach().side;
       } else holder.position.y = side === 'top' ? 33 : reach().bottom;
     }
-    holder.userData.home = holder.position.clone();
+    holder.userData = { home: holder.position.clone(), explode: def.explode };
     root.add(holder);
   }
   return root;

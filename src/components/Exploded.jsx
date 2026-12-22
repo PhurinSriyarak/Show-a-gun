@@ -1,11 +1,10 @@
 import { List, X } from 'lucide-react';
 import { useState } from 'react';
-import { CATEGORY, COLORS, findPart } from '../data/catalog';
+import { COLORS, categoryOf, partOf } from '../data/catalog';
 import { encode, usedParts } from '../lib/build';
 import { IconButton } from './ui';
 
 const GAP = 54;
-const partName = (build, cat, lang) => findPart(cat, build[cat].id)[lang];
 
 /** Spread labels down one side without overlaps, staying near their part. */
 function column(list, height) {
@@ -30,7 +29,8 @@ export default function Exploded({ t, lang, build, labels, size, length, onPick,
   const [list, setList] = useState(false);
   let placed = [];
   if (labels && !narrow) {
-    const byX = [...labels].sort((a, b) => a.x - b.x);
+    // (for a moment after an undo they can still be those of another gun)
+    const byX = labels.filter((l) => build[l.cat]).sort((a, b) => a.x - b.x);
     const half = Math.ceil(byX.length / 2);
     placed = [
       ...column(byX.slice(0, half), size.height).map((l) => ({ ...l, side: 'l', lx: 196 })),
@@ -51,8 +51,8 @@ export default function Exploded({ t, lang, build, labels, size, length, onPick,
           </svg>
           {placed.map((l) => (
             <button key={l.cat} type="button" className={l.side} style={{ top: l.ly }} onClick={() => onPick(l.cat)}>
-              <small>{CATEGORY[l.cat][lang]}</small>
-              {partName(build, l.cat, lang)}
+              <small>{categoryOf(build, l.cat)[lang]}</small>
+              {partOf(build, l.cat)[lang]}
             </button>
           ))}
         </div>
@@ -70,7 +70,7 @@ export default function Exploded({ t, lang, build, labels, size, length, onPick,
               <li key={c.id}>
                 <button type="button" onClick={() => onPick(c.id)}>
                   <small>{c[lang]}</small>
-                  <span>{partName(build, c.id, lang)}</span>
+                  <span>{partOf(build, c.id)[lang]}</span>
                   <i style={{ '--c': COLORS.find((x) => x.id === build[c.id].color).hex }} />
                 </button>
               </li>

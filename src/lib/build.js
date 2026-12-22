@@ -1,24 +1,36 @@
-// A build is { [category]: { id, color, dx?, side? } }.
-import { CATEGORIES, CATEGORY, COLORS, DEFAULT_BUILD, findPart } from '../data/catalog';
+// A build is { gun, [category]: { id, color, dx?, side? } }.
+import { COLORS, categoryOf, gunOf, partOf } from '../data/catalog';
 
-const PREFIX = 'SG1';
 export const MAX_SHIFT = 400;
-// Codes list the categories in the order they were added, so older codes keep
-// working whatever order the menu shows them in. New categories go on the end.
-const CODE_ORDER = ['upper', 'lower', 'handguard', 'barrel', 'trigger', 'stock', 'grip', 'foregrip', 'optic', 'light', 'laser', 'magazine', 'muzzle', 'sights', 'bipod', 'handstop', 'cover', 'sling', 'adapter'].map((id) => CATEGORY[id]);
+
+/**
+ * How each gun's codes look. They list its categories in the order they were added, so older
+ * codes keep working whatever order the menu shows them in. New categories go on the end.
+ *   first   how many there were in the first version
+ *   always  how many are written out even when the last ones are empty
+ */
+const CODES = {
+  m4: {
+    prefix: 'SG1', first: 16, always: 18,
+    order: ['upper', 'lower', 'handguard', 'barrel', 'trigger', 'stock', 'grip', 'foregrip', 'optic', 'light', 'laser', 'magazine', 'muzzle', 'sights', 'bipod', 'handstop', 'cover', 'sling', 'adapter'],
+  },
+  bullpup: {
+    prefix: 'SG2', first: 9, always: 9,
+    order: ['receiver', 'chassis', 'handguard', 'barrel', 'bolt', 'magazine', 'trigger', 'stock', 'optic'],
+  },
+};
 
 /** Slide limits (mm) for a part that sits on the handguard or top rail. */
 export function slideRange(build, cat) {
-  const def = CATEGORY[cat];
+  const def = categoryOf(build, cat);
   if (!def.mount || def.mount === 'pair') return null;
   const base = baseX(build, cat);
-  const len = findPart('handguard', build.handguard.id).len;
-  return cat === 'optic' ? [Math.round(-len + 70 - base), Math.round(160 - base)] : [Math.round(-len + 20 - base), Math.round(-24 - base)];
+  const { len, rail = len } = partOf(build, 'handguard');
+  return cat === 'optic' ? [Math.round(-rail + 70 - base), Math.round(gunOf(build).rail - 26 - base)] : [Math.round(-len + 20 - base), Math.round(-24 - base)];
 }
 
 export function baseX(build, cat) {
-  const def = CATEGORY[cat];
-  return def.at({ len: findPart('handguard', build.handguard.id).len }, findPart(cat, build[cat].id));
+  return categoryOf(build, cat).at({ len: partOf(build, 'handguard').len, back: gunOf(build).back }, partOf(build, cat));
 }
 
 const sameCal = (a, b) => (a.cal || 0) === (b.cal || 0);
@@ -30,48 +42,43 @@ const family = (part) => part.id.replace(/\d+$/, '');
 export function settle(build, changed) {
   const next = { ...build };
   let note = null;
-  const hg = findPart('handguard', next.handguard.id);
-  const barrel = findPart('barrel', next.barrel.id);
+  const swap = (cat, part) => {
+    next[cat] = { ...next[cat], id: part.id };
+    note = { cat, part };
+  };
+  const partsOf = (cat) => categoryOf(next, cat).parts;
+
+  const hg = partOf(next, 'handguard');
+  const barrel = partOf(next, 'barrel');
   if (!reaches(hg, barrel)) {
-    const fix = changed === 'barrel' ? 'handguard' : 'barrel';
-    const list = CATEGORY[fix].parts;
-    // the longest handguard that fits, of the same family if one does, else the same kind
-    const longest = [...list].sort((a, b) => b.len - a.len);
-    const fit =
-      fix === 'barrel'
-        ? list.find((b) => reaches(hg, b))
-        : [(h) => family(h) === family(hg), (h) => !h.base === !hg.base, () => true]
-            .map((like) => longest.find((h) => like(h) && reaches(h, barrel)))
-            .find(Boolean);
-    next[fix] = { ...next[fix], id: fit.id };
-    note = { cat: fix, part: fit };
+    if (changed === 'barrel') {
+      // the longest handguard that fits, of the same family if one does, else the same kind
+      const longest = [...partsOf('handguard')].sort((a, b) => b.len - a.len);
+      swap('handguard', [(h) => family(h) === family(hg), (h) => !h.base === !hg.base, () => true]
+        .map((like) => longest.find((h) => like(h) && reaches(h, barrel)))
+        .find(Boolean));
+    } else swap('barrel', partsOf('barrel').find((b) => reaches(hg, b)));
   }
-  // rail stocks clamp to the rail adapter; the others slide on the buffer tube
-  const stock = findPart('stock', next.stock.id);
-  const onRail = next.adapter.id === 'rail';
-  if (!!stock.rail !== onRail) {
-    const [fix, fit] = changed === 'adapter'
-      ? ['stock', CATEGORY.stock.parts.find((x) => !!x.rail === onRail)]
-      : ['adapter', findPart('adapter', stock.rail ? 'rail' : 'none')];
-    next[fix] = { ...next[fix], id: fit.id };
-    note = { cat: fix, part: fit };
+
+  if (next.gun === 'm4') {
+    // rail stocks clamp to the rail adapter; the others slide on the buffer tube
+    const { rail } = partOf(next, 'stock');
+    const onRail = next.adapter.id === 'rail';
+    if (!!rail !== onRail) {
+      if (changed === 'adapter') swap('stock', partsOf('stock').find((x) => !!x.rail === onRail));
+      else swap('adapter', partsOf('adapter').find((x) => x.id === (rail ? 'rail' : 'none')));
+    }
+    // the loop plate takes the place of the end plate, which the adapter does not have
+    if (next.adapter.id === 'rail' && next.sling.id === 'loop') swap('sling', partsOf('sling').find((x) => x.id === 'qd'));
+    const [lower, magazine] = [partOf(next, 'lower'), partOf(next, 'magazine')];
+    if (!sameCal(lower, magazine)) {
+      // the part just picked wins, the other one follows
+      const [fix, keep] = changed === 'magazine' ? ['lower', magazine] : ['magazine', lower];
+      swap(fix, partsOf(fix).find((x) => sameCal(x, keep)));
+    }
   }
-  // the loop plate takes the place of the end plate, which the adapter does not have
-  if (next.adapter.id === 'rail' && next.sling.id === 'loop') {
-    const fit = findPart('sling', 'qd');
-    next.sling = { ...next.sling, id: fit.id };
-    note = { cat: 'sling', part: fit };
-  }
-  const lower = findPart('lower', next.lower.id);
-  const magazine = findPart('magazine', next.magazine.id);
-  if (!sameCal(lower, magazine)) {
-    // the part just picked wins, the other one follows
-    const [fix, keep] = changed === 'magazine' ? ['lower', magazine] : ['magazine', lower];
-    const fit = CATEGORY[fix].parts.find((x) => sameCal(x, keep));
-    next[fix] = { ...next[fix], id: fit.id };
-    note = { cat: fix, part: fit };
-  }
-  for (const c of CATEGORIES) {
+
+  for (const c of gunOf(next).categories) {
     const range = slideRange(next, c.id);
     const dx = next[c.id].dx;
     if (dx && range) next[c.id] = { ...next[c.id], dx: Math.min(range[1], Math.max(range[0], dx)) };
@@ -82,64 +89,77 @@ export function settle(build, changed) {
 const b36 = (n, w) => n.toString(36).toUpperCase().padStart(w, '0');
 
 export function encode(build) {
+  const { prefix, order, always } = CODES[build.gun];
   let main = '';
   let extra = '';
-  CODE_ORDER.forEach((c, i) => {
-    const s = build[c.id];
-    main += b36(findPart(c.id, s.id).n, 1) + b36(COLORS.findIndex((x) => x.id === s.color), 1);
-    const side = c.sides ? Math.max(0, c.sides.indexOf(s.side)) : 0;
+  order.forEach((cat, i) => {
+    const s = build[cat];
+    const { sides } = categoryOf(build, cat);
+    main += b36(partOf(build, cat).n, 1) + b36(COLORS.findIndex((x) => x.id === s.color), 1);
+    const side = sides ? Math.max(0, sides.indexOf(s.side)) : 0;
     if (s.dx || side) extra += b36(i, 1) + side + b36((s.dx || 0) + MAX_SHIFT, 2);
   });
   // categories added later stay out of the code while empty, so older builds keep their codes
-  while (main.length > 36 && main.endsWith('00')) main = main.slice(0, -2);
-  return [PREFIX, main, extra].filter(Boolean).join('-');
+  while (main.length > always * 2 && main.endsWith('00')) main = main.slice(0, -2);
+  return [prefix, main, extra].filter(Boolean).join('-');
 }
+
+export const looksLikeCode = (text) => /sg\d-/i.test(text);
 
 /** Build from a code (or a link holding one); null when it is not valid. */
 export function decode(text) {
-  const m = /SG1-((?:[0-9A-Z]{2})+)(?:-((?:[0-9A-Z]{4})+))?(?![0-9A-Z])/.exec(String(text).toUpperCase());
-  // the first version had 16 categories; codes from then leave the newer ones empty
-  if (!m || m[1].length < 32 || m[1].length > CODE_ORDER.length * 2) return null;
-  const main = m[1].padEnd(CODE_ORDER.length * 2, '0');
-  const build = {};
-  for (const [i, c] of CODE_ORDER.entries()) {
-    const part = c.parts.find((x) => x.n === parseInt(main[i * 2], 36));
+  const m = /(SG\d)-((?:[0-9A-Z]{2})+)(?:-((?:[0-9A-Z]{4})+))?(?![0-9A-Z])/.exec(String(text).toUpperCase());
+  const gun = m && Object.keys(CODES).find((id) => CODES[id].prefix === m[1]);
+  if (!gun) return null;
+  const { order, first } = CODES[gun];
+  // codes from the first version leave the newer categories empty
+  if (m[2].length < first * 2 || m[2].length > order.length * 2) return null;
+  const main = m[2].padEnd(order.length * 2, '0');
+  const build = { gun };
+  for (const [i, cat] of order.entries()) {
+    const part = categoryOf(build, cat).parts.find((x) => x.n === parseInt(main[i * 2], 36));
     const color = COLORS[parseInt(main[i * 2 + 1], 36)];
     if (!part || !color) return null;
-    build[c.id] = { id: part.id, color: color.id };
+    build[cat] = { id: part.id, color: color.id };
   }
-  for (const chunk of m[2]?.match(/.{4}/g) || []) {
-    const c = CODE_ORDER[parseInt(chunk[0], 36)];
-    if (!c) return null;
+  for (const chunk of m[3]?.match(/.{4}/g) || []) {
+    const cat = order[parseInt(chunk[0], 36)];
+    if (!cat) return null;
+    const { mount, sides } = categoryOf(build, cat);
     const dx = parseInt(chunk.slice(2), 36) - MAX_SHIFT;
-    if (dx && c.mount) build[c.id].dx = dx;
-    if (c.sides?.[+chunk[1]]) build[c.id].side = c.sides[+chunk[1]];
+    if (dx && mount) build[cat].dx = dx;
+    if (sides?.[+chunk[1]]) build[cat].side = sides[+chunk[1]];
   }
   return settle(build).build;
 }
 
 const any = (list) => list[Math.floor(Math.random() * list.length)];
+// parts that take the second colour, and parts that look wrong in white
+const ACCENT = ['stock', 'grip', 'foregrip', 'magazine', 'handstop', 'cover', 'chassis'];
+const METAL = ['barrel', 'trigger', 'muzzle', 'optic', 'bolt'];
 
-export function randomBuild() {
+/** Random parts and colours for one gun. */
+export function randomBuild(gun) {
   const main = any(COLORS).id;
   const accent = any(COLORS).id;
-  const build = {};
-  for (const c of CATEGORIES) {
+  const build = { gun };
+  for (const c of gunOf(build).categories) {
     const bare = c.parts[0].id === 'none' && Math.random() < (c.id === 'optic' ? 0.08 : 0.5);
-    const part = bare ? c.parts[0] : any(c.parts.filter((x) => x.id !== 'none' && (c.id !== 'magazine' || sameCal(x, findPart('lower', build.lower.id)))));
-    build[c.id] = { id: part.id, color: ['stock', 'grip', 'foregrip', 'magazine', 'handstop', 'cover'].includes(c.id) ? accent : main };
+    const fits = (x) => x.id !== 'none' && (c.id !== 'magazine' || !build.lower || sameCal(x, partOf(build, 'lower')));
+    const part = bare ? c.parts[0] : any(c.parts.filter(fits));
+    build[c.id] = { id: part.id, color: ACCENT.includes(c.id) ? accent : main };
   }
-  if (['barrel', 'trigger', 'muzzle', 'optic'].some((c) => build[c].color === 'white')) {
-    for (const c of ['barrel', 'trigger', 'muzzle', 'optic']) build[c].color = 'black';
+  if (main === 'white') for (const c of METAL) if (build[c]) build[c].color = 'black';
+  if (gun === 'm4') {
+    // things that would fight for the same stretch of rail
+    if (build.bipod.id !== 'none') build.handstop.id = 'none';
+    if (build.foregrip.id !== 'none' && partOf(build, 'handguard').len < 260) build.handstop.id = 'none';
+    if (build.handstop.id === 'long' && (build.foregrip.id !== 'none' || build.bipod.id !== 'none')) build.handstop.id = 'stop';
+    if (build.light.id !== 'none' && build.cover.id !== 'none') build.cover.id = 'none';
+    if (build.sights.id !== 'folded' && build.sights.id !== 'none' && build.optic.id !== 'none') build.sights.id = 'folded';
   }
-  // things that would fight for the same stretch of rail
-  if (build.bipod.id !== 'none') build.handstop.id = 'none';
-  if (build.foregrip.id !== 'none' && findPart('handguard', build.handguard.id).len < 260) build.handstop.id = 'none';
-  if (build.handstop.id === 'long' && (build.foregrip.id !== 'none' || build.bipod.id !== 'none')) build.handstop.id = 'stop';
-  if (build.light.id !== 'none' && build.cover.id !== 'none') build.cover.id = 'none';
-  if (build.sights.id !== 'folded' && build.sights.id !== 'none' && build.optic.id !== 'none') build.sights.id = 'folded';
   return settle(build).build;
 }
 
-export const usedParts = (build) => CATEGORIES.filter((c) => build[c.id].id !== 'none');
-export { DEFAULT_BUILD };
+/** Categories that have something on this build. */
+export const usedParts = (build) => gunOf(build).categories.filter((c) => build[c.id].id !== 'none');

@@ -17,16 +17,16 @@ function pump() {
   });
 }
 
-export function Thumb({ cat, id, color }) {
-  const [shot, setShot] = useState({});
+/** Picture of a part, or of a whole gun: `def` is its category, or the gun itself without a `part`. */
+export function Thumb({ def, part, color }) {
+  const [url, setUrl] = useState(null);
   const version = useSyncExternalStore(modelStore.subscribe, modelStore.version);
-  const key = `${cat}/${id}/${color}`;
   useEffect(() => {
     let on = true;
     queue.push(() => {
       if (!on) return;
       try {
-        setShot({ key, url: thumbnail(cat, id, color) });
+        setUrl(thumbnail(def, part, color));
       } catch (error) {
         console.warn('Thumbnail failed', error);
       }
@@ -35,8 +35,8 @@ export function Thumb({ cat, id, color }) {
     return () => {
       on = false;
     };
-  }, [key, cat, id, color, version]);
-  return shot.url ? <img className="thumb" src={shot.url} alt="" draggable="false" /> : <span className="thumb" />;
+  }, [def, part, color, version]);
+  return url ? <img className="thumb" src={url} alt="" draggable="false" /> : <span className="thumb" />;
 }
 
 export function Swatches({ value, onPick, lang, label }) {

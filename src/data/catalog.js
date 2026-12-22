@@ -1,18 +1,21 @@
-// Every part you can pick lives here.
+// Every gun and every part you can pick lives here.
 //
 // n      number used inside build codes. Never reuse or change it once published.
-// build  shape from src/three/shapes.js
+// build  shape from src/three/
 // model  OR a .glb in /public, with `fit` telling where it sits
 //        (position in mm, rotation in degrees, scale). See README.
 // credit key in credits.js when someone else made the model
 // cal    9 for 9mm lowers and magazines; parts only pair with the same cal
-// rail   stock that clamps to a 1913 rail, so it needs the rail adapter
+// len    handguards and barrels: how far they reach in front of the receiver (mm)
+// rail   stocks: clamps to a 1913 rail, so it needs the rail adapter
+//        handguards: how far the top rail reaches, if not all the way
 import * as S from '../three/shapes';
 import { lowers, triggers } from '../three/lowers';
 import { uppers } from '../three/uppers';
 import { magazines } from '../three/magazines';
 import { adapters, stocks } from '../three/stocks';
 import { handguards, shroudReach } from '../three/handguards';
+import * as B from '../three/bullpup';
 
 export const COLORS = [
   { id: 'black', hex: '#2b2f32', th: 'ดำ', en: 'Black' },
@@ -27,7 +30,7 @@ export const COLORS = [
 const none = { n: 0, id: 'none', th: 'ไม่ใส่', en: 'None' };
 const p = (n, id, th, en, build, more) => ({ n, id, th, en, build, ...more });
 
-export const CATEGORIES = [
+const M4 = [
   {
     // shown from the right, where the ejection port and forward assist are
     id: 'upper', th: 'โครงบน', en: 'Upper', finish: 'alu', explode: [40, 52], thumbFrom: 'right',
@@ -148,7 +151,7 @@ export const CATEGORIES = [
     ],
   },
   {
-    id: 'optic', th: 'ศูนย์เล็ง', en: 'Optic', finish: 'alu', explode: [40, 120], mount: 'top', at: (c, part) => part.at ?? 95,
+    id: 'optic', th: 'ศูนย์เล็ง', en: 'Optic', finish: 'alu', explode: [40, 120], mount: 'top', at: (c, part) => (part.at ?? 95) + c.back,
     parts: [
       none,
       p(1, 'dot', 'เรดดอททรงหลอด', 'Tube red dot', S.optics.dot),
@@ -253,15 +256,98 @@ export const CATEGORIES = [
   },
 ];
 
-export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
-export const findPart = (cat, id) => CATEGORY[cat].parts.find((x) => x.id === id);
+/* ---------- bullpup sniper ---------- */
+
+// Its handguards and barrels are drawn from their length in mm, so a new length is one more
+// line. `rail` is how far the top rail reaches; handguard slots are 40 mm apart.
+const guard = (n, id, th, en, len, rail = len) => p(n, id, th, en, (k) => B.handguard(k, len, rail), { len, rail });
+const tube = (n, id, th, en, len) => p(n, id, th, en, (k) => B.barrel(k, len), { len });
+
+const BULLPUP = [
+  {
+    // shown from the right, where the bolt sits in its opening
+    id: 'receiver', th: 'โครงปืน', en: 'Receiver', finish: 'alu', explode: [30, 62], thumbFrom: 'right',
+    parts: [p(1, 'rail', 'โครงแปดเหลี่ยมพร้อมราง', 'Octagonal receiver with rail', B.receiver)],
+  },
+  {
+    id: 'chassis', th: 'โครงหุ้มและกริป', en: 'Chassis and grip', finish: 'poly', explode: [30, -40], thumbFrom: 'right',
+    parts: [p(1, 'shell', 'โครงหุ้มบูลพัพ', 'Bullpup chassis', B.chassis)],
+  },
+  {
+    id: 'handguard', th: 'ประกับหน้า', en: 'Handguard', finish: 'alu', explode: [-90, 62],
+    parts: [
+      guard(1, 'short', 'ประกับสั้น 6.5"', 'Short handguard 6.5"', 167, 31),
+      guard(2, 'mid', 'ประกับกลาง 9.7"', 'Mid handguard 9.7"', 247),
+      guard(3, 'long', 'ประกับยาว 11.3"', 'Long handguard 11.3"', 287),
+    ],
+  },
+  {
+    id: 'barrel', th: 'ลำกล้อง', en: 'Barrel', finish: 'steel', explode: [-190, 0],
+    parts: [
+      // (the rest of the barrel sits inside the receiver)
+      tube(1, 'b16', 'ลำกล้อง 16"', '16" barrel', 187),
+      tube(2, 'b20', 'ลำกล้องเซาะร่อง 20"', '20" fluted barrel', 289),
+      tube(3, 'b22', 'ลำกล้องเซาะร่อง 22"', '22" fluted barrel', 340),
+      tube(4, 'b26', 'ลำกล้องเซาะร่อง 26"', '26" fluted barrel', 441),
+    ],
+  },
+  {
+    id: 'bolt', th: 'ลูกเลื่อน', en: 'Bolt', finish: 'steel', explode: [90, 168], thumbFrom: 'right',
+    parts: [p(1, 'ball', 'ลูกเลื่อนด้ามกลม', 'Bolt with ball handle', B.bolt)],
+  },
+  {
+    id: 'magazine', th: 'แม็กกาซีน', en: 'Magazine', finish: 'alu', explode: [20, -120],
+    parts: [p(1, 'box', 'แม็กกล่อง', 'Box magazine', B.magazine)],
+  },
+  {
+    id: 'trigger', th: 'ไกปืน', en: 'Trigger', finish: 'steel', explode: [-10, -120],
+    parts: [p(1, 'curved', 'ไกโค้ง', 'Curved trigger', B.trigger)],
+  },
+  {
+    id: 'stock', th: 'แผ่นรองไหล่', en: 'Butt pad', finish: 'poly', explode: [130, -10],
+    parts: [p(1, 'pad', 'แผ่นรองไหล่พร้อมแผ่นเสริม', 'Butt pad with spacers', B.butt)],
+  },
+  M4.find((c) => c.id === 'optic'),
+];
+
+/* ---------- guns ---------- */
 
 const pick = (id, color = 'black') => ({ id, color });
 
-export const DEFAULT_BUILD = {
-  upper: pick('flat'), lower: pick('forged'), handguard: pick('slot10'), barrel: pick('b10'),
-  trigger: pick('curved'), stock: pick('frame', 'od'), grip: pick('ergo', 'od'), foregrip: pick('angled', 'od'),
-  optic: pick('holomag'), light: pick('none'), laser: pick('none'), magazine: pick('poly30', 'od'),
-  muzzle: pick('can'), sights: pick('none'), bipod: pick('none'), handstop: pick('none'),
-  cover: pick('none'), sling: pick('none'), adapter: pick('none'),
-};
+/**
+ * rail       where the top rail ends, mm behind x = 0
+ * back       how much further back sights go than on the M4
+ * thumbFrom  'right' when that is its better side
+ * action     can fire and reload in the figure's hands (src/three/action.js)
+ * start      the build you begin with
+ * How each one is held is in src/three/hold.js, how its codes look in src/lib/build.js.
+ */
+export const GUNS = [
+  {
+    id: 'm4', th: 'คาร์บินทรง M4', en: 'M4-style carbine', rail: 186, back: 0, action: true, categories: M4,
+    start: {
+      gun: 'm4',
+      upper: pick('flat'), lower: pick('forged'), handguard: pick('slot10'), barrel: pick('b10'),
+      trigger: pick('curved'), stock: pick('frame', 'od'), grip: pick('ergo', 'od'), foregrip: pick('angled', 'od'),
+      optic: pick('holomag'), light: pick('none'), laser: pick('none'), magazine: pick('poly30', 'od'),
+      muzzle: pick('can'), sights: pick('none'), bipod: pick('none'), handstop: pick('none'),
+      cover: pick('none'), sling: pick('none'), adapter: pick('none'),
+    },
+  },
+  {
+    id: 'bullpup', th: 'สไนเปอร์บูลพัพ', en: 'Bullpup sniper', rail: 216, back: 53, thumbFrom: 'right', categories: BULLPUP,
+    start: {
+      gun: 'bullpup',
+      receiver: pick('rail'), chassis: pick('shell', 'fde'), handguard: pick('short'), barrel: pick('b16'),
+      bolt: pick('ball'), magazine: pick('box'), trigger: pick('curved'), stock: pick('pad'), optic: pick('scope'),
+    },
+  },
+];
+
+const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
+const lookup = byId(GUNS.map((g) => ({ ...g, category: byId(g.categories) })));
+export const gunOf = (build) => lookup[build.gun];
+/** Category of the build's gun; undefined when that gun has no such parts. */
+export const categoryOf = (build, cat) => gunOf(build).category[cat];
+/** The part a build has in a category. */
+export const partOf = (build, cat) => categoryOf(build, cat).parts.find((x) => x.id === build[cat].id);

@@ -5,19 +5,19 @@ import {
 } from 'lucide-react';
 import Viewer from './components/Viewer';
 import Exploded from './components/Exploded';
-import { FitPanel, PartPanel, PositionPanel, Rail } from './components/Panels';
+import { FitPanel, GunPanel, PartPanel, PositionPanel, Rail } from './components/Panels';
 import Credits from './components/Credits';
 import { PhotoDialog, SavesDialog, SearchDialog, ShareDialog } from './components/Dialogs';
 import { IconButton } from './components/ui';
-import { CATEGORIES } from './data/catalog';
-import { DEFAULT_BUILD, decode, encode, randomBuild, settle, slideRange } from './lib/build';
+import { GUNS, gunOf } from './data/catalog';
+import { decode, encode, randomBuild, settle, slideRange } from './lib/build';
 import { translator } from './lib/i18n';
 import { storage, useHistory } from './lib/store';
 import { assemble, MM } from './three/assemble';
 import { FIGURE, loadFigure } from './three/figure';
 import { Box3 } from 'three';
 
-const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || DEFAULT_BUILD;
+const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || GUNS[0].start;
 /** Letter of a key press, also when the keyboard is set to Thai. */
 const keyOf = (e) => (/^Key[A-Z]$/.test(e.code) && !/^[a-z]$/i.test(e.key) ? e.code.slice(3) : e.key).toLowerCase();
 const lengthOf = (build) => {
@@ -30,7 +30,7 @@ export default function App() {
   const { value: build, set, seal, undo, redo } = history;
   const [lang, setLang] = useState(() => storage.get('lang', 'th'));
   const [theme, setTheme] = useState(() => storage.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  const [cat, setCat] = useState(null);
+  const [panel, setPanel] = useState(null); // an open category, or 'gun'
   const [exploded, setExploded] = useState(false);
   const [labels, setLabels] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -45,6 +45,8 @@ export default function App() {
   const [credits, setCredits] = useState(() => location.hash === '#credits');
   const viewer = useRef(null);
   const stage = useRef(null);
+  const gun = gunOf(build);
+  const cat = panel === 'gun' || gun.category[panel] ? panel : null; // another gun can lack the open one
   const t = translator(lang);
   const say = useCallback((text) => setToast({ text, at: Date.now() }), []);
 
@@ -57,7 +59,9 @@ export default function App() {
     storage.set('theme', theme);
   }, [theme]);
   useEffect(() => {
-    storage.set('current', encode(build));
+    const code = encode(build);
+    storage.set('current', code);
+    storage.set('guns', { ...storage.get('guns', {}), [build.gun]: code });
   }, [build]);
   useEffect(() => {
     const read = () => {
@@ -92,7 +96,11 @@ export default function App() {
   const openCat = (id) => {
     closeAll();
     setPositioning(false);
-    setCat(id);
+    setPanel(id);
+  };
+  /** Change to another gun, the way it was left. */
+  const pickGun = (id) => {
+    if (id !== build.gun) set(decode(storage.get('guns', {})[id] || '') || GUNS.find((g) => g.id === id).start);
   };
   const change = (id, patch) => {
     const { build: next, note } = settle({ ...build, [id]: { ...build[id], ...patch } }, id);
@@ -121,11 +129,11 @@ export default function App() {
   };
 
   // things to do with the gun in hand
-  const inHand = holding && !!figure && !exploded;
+  const inHand = holding && !!figure && !exploded && !!gun.action;
   const fire = useCallback((on) => viewer.current?.fire(on), []);
   const reload = useCallback(() => viewer.current?.reload(), []);
 
-  const movable = CATEGORIES.filter((c) => c.at && build[c.id].id !== 'none').map((c) => c.id);
+  const movable = gun.categories.filter((c) => c.at && build[c.id].id !== 'none').map((c) => c.id);
   const activeMove = positioning ? (movable.includes(moveCat) ? moveCat : movable[0]) : undefined;
   const shift = (id, v) => {
     const [lo, hi] = slideRange(build, id);
@@ -164,7 +172,7 @@ export default function App() {
           setExploded(false);
           setLabels(null);
         } else if (positioning) setPositioning(false);
-        else setCat(null);
+        else setPanel(null);
       } else if (k.startsWith('arrow') && !exploded) {
         e.preventDefault();
         viewer.current?.pan(...{ arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]);
@@ -182,13 +190,13 @@ export default function App() {
   }, [credits, closeCredits, dialog, exploded, positioning, undo, redo, inHand, fire, reload]);
 
   const actions = [
-    [Dices, 'random', () => { closeAll(); set(randomBuild()); }],
-    [Layers, 'details', () => { const open = !exploded; closeAll(); setCat(null); setPositioning(false); setExploded(open); }, exploded],
+    [Dices, 'random', () => { closeAll(); set(randomBuild(build.gun)); }],
+    [Layers, 'details', () => { const open = !exploded; closeAll(); setPanel(null); setPositioning(false); setExploded(open); }, exploded],
     ...(FIGURE ? [[PersonStanding, 'hold', toggleHold, holding]] : []),
     [Camera, 'photo', () => setDialog('photo')],
     [Share2, 'share', () => setDialog('share')],
     [Bookmark, 'saves', () => setDialog('saves')],
-    [RotateCcw, 'restart', () => { closeAll(); set(DEFAULT_BUILD); }],
+    [RotateCcw, 'restart', () => { closeAll(); set(gun.start); }],
   ];
   const trigger = {
     onPointerDown: (e) => {
@@ -232,7 +240,8 @@ export default function App() {
       </div>
       <main className={cat ? 'open' : ''}>
         <Rail t={t} lang={lang} build={build} active={cat} onOpen={openCat} />
-        {cat && (
+        {cat === 'gun' && <GunPanel t={t} lang={lang} build={build} onGun={pickGun} onClose={() => setPanel(null)} />}
+        {cat && cat !== 'gun' && (
           <PartPanel
             key={cat}
             t={t}
@@ -241,14 +250,14 @@ export default function App() {
             build={build}
             onPart={setPart}
             onColor={(id, color) => change(id, { color })}
-            onPaintAll={(color) => set(Object.fromEntries(CATEGORIES.map((c) => [c.id, { ...build[c.id], color }])))}
-            onClose={() => setCat(null)}
+            onPaintAll={(color) => set({ ...build, ...Object.fromEntries(gun.categories.map((c) => [c.id, { ...build[c.id], color }])) })}
+            onClose={() => setPanel(null)}
           />
         )}
         <div className="stage" ref={stage}>
           <Viewer
             ref={viewer}
-            build={comparing ? DEFAULT_BUILD : build}
+            build={comparing ? gun.start : build}
             figure={holding ? figure : null}
             exploded={exploded}
             movable={activeMove}
@@ -312,7 +321,7 @@ export default function App() {
         </div>
       </main>
       {credits && <Credits t={t} lang={lang} onClose={closeCredits} />}
-      {dialog === 'search' && <SearchDialog {...common} onBuild={load} onPart={(c, id) => { setPart(c, id); openCat(c); }} />}
+      {dialog === 'search' && <SearchDialog {...common} onBuild={load} onGun={(id) => { pickGun(id); openCat('gun'); }} onPart={(c, id) => { setPart(c, id); openCat(c); }} />}
       {dialog === 'share' && <ShareDialog {...common} />}
       {dialog === 'saves' && <SavesDialog {...common} onBuild={load} />}
       {dialog === 'photo' && <PhotoDialog {...common} figure={holding ? figure : null} />}

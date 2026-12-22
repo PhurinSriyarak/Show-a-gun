@@ -5,7 +5,7 @@
 // An Actor belongs to one build in one stance; a changed build gets a new one.
 // Gun space: mm, muzzle at -X, up +Y, shooter's left +Z.
 import * as THREE from 'three';
-import { findPart } from '../data/catalog';
+import { partOf } from '../data/catalog';
 import { MM } from './assemble';
 import { HINGE } from './uppers';
 import { FINGERS, SIZE, Surface, X, Y, Z, about, align, v } from './skeleton';
@@ -216,7 +216,7 @@ export class Actor {
     this.muzzle = new Surface(held.root, ['muzzle', 'barrel']).box().min.x;
     this.glows = held.build.muzzle.id === 'tracer';
     // 9mm magazines slide out along their lean, the others straight down
-    this.out = v(findPart('magazine', held.build.magazine.id).cal === 9 ? 0.096 : 0, -1, 0).normalize().multiplyScalar(CLEAR);
+    this.out = v(partOf(held.build, 'magazine').cal === 9 ? 0.096 : 0, -1, 0).normalize().multiplyScalar(CLEAR);
 
     const stock = new Surface(held.root, ['stock']).t;
     let wall = Infinity;

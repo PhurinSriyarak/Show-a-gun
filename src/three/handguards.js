@@ -134,10 +134,10 @@ const firstSix = {
 
 // Window outlines are [x, v] points (v up the face from its middle line), with an
 // optional corner radius as a third number, like every other outline here.
-const slotAt = (x0, x1, v0, v1, r = Math.min(x1 - x0, v1 - v0) * 0.48) => [[x0, v0, r], [x1, v0, r], [x1, v1, r], [x0, v1, r]];
+export const slotAt = (x0, x1, v0, v1, r = Math.min(x1 - x0, v1 - v0) * 0.48) => [[x0, v0, r], [x1, v0, r], [x1, v1, r], [x0, v1, r]];
 /** Parallelogram: `w` wide, from v0 up to v1, its top end shifted by `dx`. */
-const lean = (x, w, v0, v1, dx, r = 1.3) => [[x, v0, r], [x + w, v0, r], [x + w + dx, v1, r], [x + dx, v1, r]];
-const round = (x, v, r, n = 18) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 2 * PI), v + r * Math.sin((i / n) * 2 * PI), 0.6]);
+export const lean = (x, w, v0, v1, dx, r = 1.3) => [[x, v0, r], [x + w, v0, r], [x + w + dx, v1, r], [x + dx, v1, r]];
+export const round = (x, v, r, n = 18) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 2 * PI), v + r * Math.sin((i / n) * 2 * PI), 0.6]);
 /** Pointed both ends, widest (`w` each side of v) at `peak` of the way from xa to xb. */
 function spindle(xa, xb, v, w, peak = 0.6, n = 12) {
   const p = Math.log(0.5) / Math.log(peak);
@@ -236,7 +236,7 @@ const struts = (cells, strut, r, line) =>
 /* ---------- flat-sided tubes ---------- */
 
 /** Octagon seen from the muzzle as [z, y] corners, anticlockwise from the bottom of the left side; `y` moves it up. */
-const octagon = (half, cut, y = 0) =>
+export const octagon = (half, cut, y = 0) =>
   [
     [half, -half + cut], [half, half - cut], [half - cut, half], [-half + cut, half],
     [-half, half - cut], [-half, -half + cut], [-half + cut, -half], [half - cut, -half],
@@ -251,7 +251,7 @@ const KIND = ['side', 'upper', 'top', 'upper', 'side', 'lower', 'bottom', 'lower
  * side is a mirror of the left. `add(kind, q, at)` draws more in a face's own frame, where
  * `at(x, v)` gives the spot and +z points out of the face.
  */
-function band(k, x0, x1, front, rear, { cut = () => ({}), add, thickness = 2.6, depth = 1 } = {}) {
+export function band(k, x0, x1, front, rear, { cut = () => ({}), add, thickness = 2.6, depth = 1 } = {}) {
   const P = (x, [z, y]) => new THREE.Vector3(x, y, z);
   front.forEach((a0, i) => {
     const kind = KIND[i];
@@ -294,7 +294,7 @@ function topRun(k, x0, x1) {
 }
 const mlok = (x0, x1, half, pitch = 40, size = 30) => every(x0, x1, pitch, size, (x) => slotAt(x, x + size, -half, half));
 /** Socket screw sunk in a face, seen from outside (in a face frame from band). */
-function screw(q, [l, u], top = -0.2, r = 2.3) {
+export function screw(q, [l, u], top = -0.2, r = 2.3) {
   q.pin(l, u, r, top - 1.6, top, 'steel');
   q.pin(l, u, r * 0.5, top - 0.1, top + 0.05, 'dark');
 }

@@ -1,8 +1,8 @@
 // Lighting shared by the live view, thumbnails and photos, plus the
 // off-screen renderer that makes the last two.
 import * as THREE from 'three';
-import { CATEGORIES, findPart } from '../data/catalog';
-import { assemble, makePart, whenReady, MM } from './assemble';
+import { GUNS, partOf } from '../data/catalog';
+import { assemble, isReady, makePart, whenReady, MM } from './assemble';
 import { holdBuild } from './hold';
 
 function softboxRoom() {
@@ -115,17 +115,18 @@ export function fitDistance(box, dir, camera, margin = 1.1) {
 }
 
 const thumbs = new Map();
-/** Picture of one part, or null while its model is still loading. */
-export function thumbnail(cat, id, color) {
-  const key = `${cat}/${id}/${color}`;
-  if (thumbs.has(key)) return thumbs.get(key);
-  const def = CATEGORIES.find((c) => c.id === cat);
-  const object = makePart(def, findPart(cat, id), color, { front: -46, rear: 46, hg: findPart('handguard', 'slot10') });
-  if (!object.children.length) return null;
-  object.scale.setScalar(MM);
-  // most parts show their left side; `thumbFrom: 'right'` turns the camera round
+/** Picture of one part, or of a whole gun as it starts out; null while a model is still loading. */
+export function thumbnail(def, part, color) {
+  const of = part || def;
+  if (!thumbs.has(of)) thumbs.set(of, new Map());
+  const made = thumbs.get(of);
+  if (made.has(color)) return made.get(color);
+  const object = part ? makePart(def, part, color, { front: -46, rear: 46, hg: partOf(GUNS[0].start, 'handguard') }) : isReady(def.start) && assemble(def.start);
+  if (!object?.children?.length) return null;
+  if (part) object.scale.setScalar(MM);
+  // most show their left side; `thumbFrom: 'right'` turns the camera round
   const url = shoot(object, [-0.35, 0.22, def.thumbFrom === 'right' ? -1 : 1], 400, 275);
-  thumbs.set(key, url);
+  made.set(color, url);
   return url;
 }
 

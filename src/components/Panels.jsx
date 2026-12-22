@@ -1,32 +1,61 @@
 import { useState } from 'react';
 import { Check, Minus, Plus, X } from 'lucide-react';
-import { CATEGORIES, CATEGORY, findPart } from '../data/catalog';
+import { GUNS, categoryOf, gunOf, partOf } from '../data/catalog';
 import { slideRange } from '../lib/build';
 import { updateFit } from '../three/assemble';
 import { IconButton, Swatches, Thumb } from './ui';
 
 export function Rail({ t, lang, build, active, onOpen }) {
+  const item = (id, name, thumb, empty) => (
+    <button key={id} type="button" aria-pressed={active === id} className={empty ? 'empty' : ''} onClick={() => onOpen(active === id ? null : id)}>
+      {thumb}
+      {name}
+    </button>
+  );
   return (
     <nav className="rail" aria-label={t('categories')}>
-      {CATEGORIES.map((c) => {
-        const s = build[c.id];
-        const empty = s.id === 'none';
-        return (
-          <button key={c.id} type="button" aria-pressed={active === c.id} className={empty ? 'empty' : ''} onClick={() => onOpen(active === c.id ? null : c.id)}>
-            <Thumb cat={c.id} id={empty ? c.parts[1].id : s.id} color={s.color} />
-            {c[lang]}
-          </button>
-        );
+      {item('gun', t('gun'), <Thumb def={GUNS.find((g) => g.id === build.gun)} />)}
+      {gunOf(build).categories.map((c) => {
+        const { color } = build[c.id];
+        const part = partOf(build, c.id);
+        const empty = part.id === 'none';
+        return item(c.id, c[lang], <Thumb def={c} part={empty ? c.parts[1] : part} color={color} />, empty);
       })}
     </nav>
   );
 }
 
+const Card = ({ on, name, onPick, children }) => (
+  <button type="button" className="card" aria-pressed={on} onClick={onPick}>
+    {children}
+    <span>{name}</span>
+    {on && <i><Check size={14} strokeWidth={3} /></i>}
+  </button>
+);
+
+/** Which gun to build on. */
+export function GunPanel({ t, lang, build, onGun, onClose }) {
+  return (
+    <aside className="panel" aria-label={t('gun')}>
+      <header>
+        <h2>{t('gun')}</h2>
+        <IconButton icon={X} label={t('close')} onClick={onClose} />
+      </header>
+      <div className="cards guns">
+        {GUNS.map((g) => (
+          <Card key={g.id} on={g.id === build.gun} name={g[lang]} onPick={() => onGun(g.id)}><Thumb def={g} /></Card>
+        ))}
+        <p className="note">{t('gunNote')}</p>
+      </div>
+    </aside>
+  );
+}
+
 export function PartPanel({ t, lang, cat, build, onPart, onColor, onPaintAll, onClose }) {
   const [q, setQ] = useState('');
-  const def = CATEGORY[cat];
+  const def = categoryOf(build, cat);
   const pick = build[cat];
-  const part = findPart(cat, pick.id);
+  const part = partOf(build, cat);
   const list = def.parts.filter((x) => `${x.th} ${x.en}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <aside className="panel" aria-label={def[lang]}>
@@ -39,11 +68,9 @@ export function PartPanel({ t, lang, cat, build, onPart, onColor, onPaintAll, on
       </header>
       <div className="cards">
         {list.map((x) => (
-          <button key={x.id} type="button" className="card" aria-pressed={x.id === pick.id} onClick={() => onPart(cat, x.id)}>
-            {x.id === 'none' ? <span className="thumb nothing"><X size={26} /></span> : <Thumb cat={cat} id={x.id} color={pick.color} />}
-            <span>{x[lang]}</span>
-            {x.id === pick.id && <i><Check size={14} strokeWidth={3} /></i>}
-          </button>
+          <Card key={x.id} on={x.id === pick.id} name={x[lang]} onPick={() => onPart(cat, x.id)}>
+            {x.id === 'none' ? <span className="thumb nothing"><X size={26} /></span> : <Thumb def={def} part={x} color={pick.color} />}
+          </Card>
         ))}
         {!list.length && <p className="note">{t('noneFound')}</p>}
       </div>
@@ -62,7 +89,7 @@ export function PartPanel({ t, lang, cat, build, onPart, onColor, onPaintAll, on
 }
 
 export function PositionPanel({ t, lang, build, cat, movable, onCat, onShift, onShiftEnd, onSide, onClose }) {
-  const def = CATEGORY[cat];
+  const def = cat && categoryOf(build, cat);
   const range = cat && slideRange(build, cat);
   const dx = cat ? build[cat].dx || 0 : 0;
   const shift = (v) => onShift(cat, v);
@@ -77,7 +104,7 @@ export function PositionPanel({ t, lang, build, cat, movable, onCat, onShift, on
           <label>
             {t('part')}
             <select value={cat} onChange={(e) => onCat(e.target.value)}>
-              {movable.map((c) => <option key={c} value={c}>{CATEGORY[c][lang]}</option>)}
+              {movable.map((c) => <option key={c} value={c}>{categoryOf(build, c)[lang]}</option>)}
             </select>
           </label>
           {def.sides && (
@@ -103,7 +130,7 @@ export function PositionPanel({ t, lang, build, cat, movable, onCat, onShift, on
 
 /** Development only: line up each .glb in the build, then paste the result into catalog.js. */
 export function FitPanel({ build }) {
-  const parts = CATEGORIES.map((c) => findPart(c.id, build[c.id].id)).filter((x) => x.model);
+  const parts = gunOf(build).categories.map((c) => partOf(build, c.id)).filter((x) => x.model);
   if (!parts.length) return null;
   return <div className="fits">{parts.map((part) => <FitOne key={part.model} part={part} />)}</div>;
 }

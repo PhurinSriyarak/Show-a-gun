@@ -7,12 +7,12 @@ import { assemble, modelStore, MM } from '../three/assemble';
 import { holdBuild, stanceKey } from '../three/hold';
 import { Actor } from '../three/action';
 import { aimSun, fitDistance, makeEnvironment, softenShadow, tuneRenderer } from '../three/studio';
-import { CATEGORY } from '../data/catalog';
+import { gunOf } from '../data/catalog';
 
 const HOME = { az: -0.28, pol: 1.44 };
 const HELD = { az: -0.5, pol: 1.48 }; // when the figure is holding the gun
-// the figure is best seen from its right, where the face and trigger hand are
-const startSide = (held) => (held ? -1 : 1);
+// the figure is best seen from its right, where the face and trigger hand are; so are some guns
+const startSide = (held, build) => (held || gunOf(build).thumbFrom === 'right' ? -1 : 1);
 gsap.ticker.lagSmoothing(0); // keep camera moves on real time even on slow machines
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -20,7 +20,7 @@ const dirOf = (az, pol) => [Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.si
 
 const place = (root, t) => {
   for (const holder of root.children) {
-    const [x, y] = CATEGORY[holder.name].explode;
+    const [x, y] = holder.userData.explode;
     holder.position.copy(holder.userData.home);
     holder.position.x += x * t;
     holder.position.y += y * t;
@@ -52,7 +52,7 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
   const still = useRef(null); // the figure as posed
   const live = useRef(null); // the same figure on moving bones, once there is something to do
   const actor = useRef(null);
-  const motion = useRef({ t: 0, side: 1, tween: null, drag: null });
+  const motion = useRef({ t: 0, side: startSide(null, build), tween: null, drag: null });
   const models = useSyncExternalStore(modelStore.subscribe, modelStore.version);
   // `models` changes when a .glb finishes loading, which means: build it again
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -69,10 +69,10 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
     invalidate();
   }, [root, exploded, size, held, build, figure, invalidate]);
 
-  /** The figure and the gun, ready to move; null while the stance is not there yet. */
+  /** The figure and the gun, ready to move; null for a gun that has no moves, or while the stance is not there yet. */
   const wake = useCallback(() => {
     const { root: r, held: h, build: b, figure: f, exploded: open } = latest.current;
-    if (!actor.current && h && !open && h.key === stanceKey(b)) {
+    if (!actor.current && gunOf(b).action && h && !open && h.key === stanceKey(b)) {
       actor.current = new Actor(f, h, r);
       live.current.add(actor.current.group);
       still.current.visible = false;
@@ -196,7 +196,7 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
   const wasHeld = useRef(false);
   useEffect(() => {
     if (wasHeld.current !== !!held) {
-      motion.current.side = startSide(held);
+      motion.current.side = startSide(held, latest.current.build);
       goHome();
     }
     wasHeld.current = !!held;
@@ -211,9 +211,19 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
     first.current = false;
   }, [size.width, size.height, span, frame, goHome]);
 
+  // another gun: show it from its best side, once the figure holds it too
+  const wasGun = useRef(build.gun);
+  const settled = !held || held.build.gun === build.gun;
+  useEffect(() => {
+    if (wasGun.current === build.gun || !settled) return;
+    wasGun.current = build.gun;
+    motion.current.side = startSide(latest.current.held, latest.current.build);
+    goHome();
+  }, [build.gun, settled, goHome]);
+
   useImperativeHandle(ref, () => ({
     reset() {
-      motion.current.side = startSide(latest.current.held);
+      motion.current.side = startSide(latest.current.held, latest.current.build);
       goHome();
     },
     flip() {

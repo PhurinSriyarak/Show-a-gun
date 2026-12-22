@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { CATEGORIES } from '../data/catalog';
+import { GUNS } from '../data/catalog';
 import { CREDITS, FIGURE_CREDIT, TOOLS } from '../data/credits';
 import { FIGURE } from '../three/figure';
 import { Thumb } from './ui';
 
-const PARTS = CATEGORIES.flatMap((c) => c.parts.filter((x) => x.id !== 'none').map((part) => ({ cat: c, part })));
+// guns can share a category
+const PARTS = [...new Set(GUNS.flatMap((g) => g.categories))].flatMap((def) => def.parts.filter((x) => x.id !== 'none').map((part) => ({ def, part })));
 
 const Out = ({ href, children }) =>
   href ? <a href={href} target="_blank" rel="noreferrer">{children}</a> : children;
@@ -23,8 +24,8 @@ function Entry({ t, lang, credit, parts }) {
       {parts ? (
         <>
           <ul className="used">
-            {parts.map(({ cat, part }) => (
-              <li key={`${cat.id}/${part.id}`}><Thumb cat={cat.id} id={part.id} color="black" />{part[lang]}</li>
+            {parts.map(({ def, part }) => (
+              <li key={`${def.id}/${part.id}`}><Thumb def={def} part={part} color="black" />{part[lang]}</li>
             ))}
           </ul>
           <p className="note">{t('changesMade')} {credit.changes[lang]}</p>
