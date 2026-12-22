@@ -124,6 +124,7 @@ export const CATEGORIES = [
       p(6, 'stippled', 'กริปผิวหยาบเต็มชิ้น', 'Full-texture grip', S.grips.stippled),
       p(7, 'straight', 'กริปทรงตรง', 'Straight grip', S.grips.straight),
       p(8, 'tail', 'กริปมีหางท้าย', 'Beavertail grip', S.grips.tail),
+      p(9, 'match', 'กริปสไนเปอร์มีแหวนรองมือ', 'Sniper grip with palm rest', S.grips.match),
     ],
   },
   {

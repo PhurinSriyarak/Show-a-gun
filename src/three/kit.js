@@ -55,7 +55,8 @@ function roomFor(bevel, list, hole = false) {
   });
 }
 
-const sectionAt = (list, t) => {
+/** Smooth way through a list of number arrays, t from 0 to 1. */
+export const sectionAt = (list, t) => {
   const f = Math.min(1, Math.max(0, t)) * (list.length - 1);
   const i = Math.min(list.length - 2, Math.floor(f));
   const u = f - i;
@@ -220,6 +221,13 @@ export class Kit {
     const rows = (sections.length - 1) * steps;
     const rings = [];
     for (let i = 0; i <= rows; i++) rings.push(ring(sectionAt(sections, i / rows), seg));
+    return this.skin(rings, { slot });
+  }
+
+  /** Closed surface through rings of [x, y, z] points, top to bottom, all with the same number of points. */
+  skin(rings, { slot, crease = 0.7 } = {}) {
+    const rows = rings.length - 1;
+    const seg = rings[0].length;
     const pos = [];
     const tri = (a, b, c) => pos.push(...a, ...b, ...c);
     for (let i = 0; i < rows; i++) {
@@ -236,7 +244,7 @@ export class Kit {
         tri(mid, a, b);
       }
     }
-    return this.add(toCreasedNormals(fromTriangles(pos), 0.7), slot);
+    return this.add(toCreasedNormals(fromTriangles(pos), crease), slot);
   }
 
   /** Raised panel lying on a loft: t0-t1 down its length, arcs around it (degrees, 0 = rear, 90 = left). */

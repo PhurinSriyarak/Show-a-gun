@@ -1,7 +1,7 @@
 // Original display models, drawn by code. They are visual stand-ins for an
 // airsoft configurator: outer shapes only, no internals and no real tolerances.
 import * as THREE from 'three';
-import { fromEdges, rotZ } from './kit.js';
+import { fromEdges, rotZ, sectionAt } from './kit.js';
 import { reachAt } from './handguards.js';
 
 const { PI } = Math;
@@ -186,6 +186,54 @@ function footPlate(k, sections, half = 15) {
   k.loft([ring(0.6, -0.2, half), ring(3.2, -0.2, half), ring(4.4, -2, half - 2)], { steps: 2 });
 }
 
+/** Collar open at the front: a wall round the back and both sides, its front edges spreading into two beaks. */
+function collarRings(levels, hem) {
+  const rows = (levels.length - 1) * 5;
+  return Array.from({ length: rows + 1 }, (_, i) => {
+    const [fx, fy, rx, ry, half, gap, share] = sectionAt(levels, i / rows);
+    const floor = 4.4 + (i / rows) * 1.6;
+    const waist = fx + (rx - fx) * 0.5;
+    const line = []; // left half, rear to front
+    for (let j = 0; j <= 14; j++) {
+      const a = (j / 14) * (PI / 2);
+      line.push([waist + (rx - waist) * Math.cos(a) ** 0.56, half * Math.sin(a) ** 0.56]);
+    }
+    for (let j = 1; j < 8; j++) line.push([waist + (fx + 1.8 - waist) * (j / 7), half]);
+    line.push([fx + 0.6, half - 0.5], [fx, half - 1.6], [fx, gap + 0.8], [fx + 0.8, gap]);
+    for (let j = 1; j <= 4; j++) line.push([fx + 0.8 + (floor - fx - 0.8) * (j / 4), gap]);
+    const all = [...line, ...line.slice(1).reverse().map(([x, z]) => [x, -z])];
+    return all.map(([x, z]) => {
+      const u = (x - fx) / (rx - fx);
+      return [x, fy + (ry - fy) * u + share * sectionAt(hem, u)[0], z];
+    });
+  });
+}
+
+/** Rubber ring around the foot of a grip for the edge of the hand to rest on. */
+function palmRing(k) {
+  const oval = (a, b, n = 48) => Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * 2 * PI;
+    const e = 2 / 2.5;
+    return [Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** e * a, Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** e * b];
+  });
+  // drawn flat, then laid across the grip: tipped up at the back, its walls leaning like the grip
+  const lie = (6 * PI) / 180;
+  const along = new THREE.Vector3(Math.cos(lie), Math.sin(lie), 0);
+  const down = new THREE.Vector3(0.34, -0.94, 0);
+  const m = new THREE.Matrix4().makeBasis(along, new THREE.Vector3(0, 0, 1), down).setPosition(58, -100.5, 0);
+  k.moved(m, (q) => {
+    q.side(oval(44, 27.5), 18, { slot: 'rubber', bevel: 3.4, rings: 6, holes: [oval(33.5, 16.6)] });
+  });
+  // pad at the back that meets the grip
+  k.side([[75, -89, 3], [77.6, -85.4, 3], [84, -84.8, 5], [94, -88.4, 5], [92, -95], [77, -97]], 14, { slot: 'rubber', bevel: 3, rings: 4 });
+  // clamp screw on the left, its nut on the right
+  k.moved(at(51, -101), (q) => {
+    q.pin(0, 0, 4.6, 26.4, 27.6, 'dark');
+    q.bolt(0, 0, 26.6, 3.2);
+    q.side(Array.from({ length: 6 }, (_, i) => [4.4 * Math.sin((i * PI) / 3), 4.4 * Math.cos((i * PI) / 3)]), 1.2, { slot: 'dark', bevel: 0, z: -27 });
+  });
+}
+
 /** Ribs wrapped across part of a loft. */
 function ribs(k, p, { t0, t1, count, arc, grow = 0.9, slot = 'body', fill = 0.5, cols = 12 }) {
   const step = (t1 - t0) / count;
@@ -211,6 +259,32 @@ const a2Path = fromEdges([
   [[0, 0], [31, -16.5], 12.8, 4.6], [[-6.8, -13], [31, -24], 13, 4], [[-12.6, -24.6], [30.8, -33], 13.2, 3.4], [[-7.4, -33], [31.2, -40.5], 13.2, 2.9],
   [[-5.6, -42], [32, -48], 13.4, 2.7], [[-8, -49.5], [32.8, -54.5], 13.6, 2.6], [[-12.2, -55.5], [33.4, -59.5], 13.6, 2.6], [[-8.2, -62], [34, -65], 13.6, 2.6],
   [[-6.8, -71], [34.8, -73], 13.8, 2.7], [[-7.2, -86], [36.4, -86.5], 14, 2.8], [[-8, -97], [37.4, -96], 14, 3], [[-7.6, -102], [36.8, -101], 13.4, 3.2],
+]);
+
+// Sniper grip, traced as it sits on the gun: smooth collar with a beak, then the
+// textured body with a palm swell and two finger ledges, down through the ring.
+// collar levels: front x, y, rear x, y, half width, half width of the channel in front, share of the hem's curve
+const matchCollar = [
+  [0, 0, 36.6, 0, 14, 9.4, 0], [-0.4, -10, 36, -10.1, 14, 9.6, 0], [-0.7, -18.5, 37.8, -16.6, 15, 10.2, 0.2], [-1, -23, 39.6, -19.6, 16.2, 11, 0.45],
+  [-3.6, -26.8, 41, -21.8, 17.2, 12, 0.7], [-6.4, -30, 42.2, -23.4, 18, 13, 0.9], [-6.2, -32.4, 42.8, -24.3, 18.3, 13.2, 1],
+];
+// how far the hem dips below (or rises above) a straight line, front to rear
+const matchHem = [0, -0.7, -2.3, -3.9, -2.4, -0.3, 1.2, 1.9, 1.7, 0.9, 0].map((v) => [v]);
+const matchPath = fromEdges([
+  [[5, -26], [33, -19], 12.5, 2.9],
+  [[5.4, -34.2], [42.4, -23.7], 17.2, 2.7],
+  [[9.3, -40], [49.7, -32.4], 18.6, 2.6],
+  [[10.2, -45.9], [55.9, -41.5], 20.6, 2.5],
+  [[10.4, -49.1], [58, -49.2], 21.6, 2.5],
+  [[13.3, -52.7], [59.4, -54.3], 21.8, 2.5],
+  [[15.9, -59.2], [62.2, -61.6], 21, 2.5],
+  [[16.4, -65.8], [66.3, -69.4], 19.2, 2.6],
+  [[16.6, -68.7], [68.2, -72.9], 18.4, 2.6],
+  [[19.5, -71.8], [69.6, -76.2], 17.9, 2.7],
+  [[22.6, -78.1], [71.8, -81.3], 17.4, 2.7],
+  [[25.6, -88.3], [74.3, -88.4], 17, 2.7],
+  [[28.1, -99.4], [76.9, -97], 16.8, 2.7],
+  [[30.6, -111.6], [80.2, -107.6], 16.6, 2.7],
 ]);
 
 export const grips = {
@@ -286,6 +360,17 @@ export const grips = {
       q.box(-1, 14, -111.2, -106.4, -13.6, 13.6, 'dark', 0.4);
       for (let i = 0; i < 3; i++) q.box(-0.4, 13.4, -110.9 + i * 1.6, -109.9 + i * 1.6, -14.6, 14.6, 'body', 0.3);
       q.box(-0.4, 13.4, -111.8, -110.6, -13, 13, 'body', 0.4);
+    });
+  },
+  match(k) {
+    seat(k, 0, (q) => {
+      q.skin(collarRings(matchCollar, matchHem));
+      q.box(4.4, 33, -1, 0.25, -9, 9, 'dark', 0.1);
+      q.box(4, 6, -17, 0, -9, 9, 'dark', 0.1);
+      q.loft(matchPath, { slot: 'dimple', steps: 6 });
+      const [x, y, tilt, front, rear, half, square] = matchPath[matchPath.length - 1];
+      q.loft([[x, y + 0.2, tilt, front, rear, half, square], [x + 0.5, y - 1.2, tilt, front - 0.4, rear - 0.4, half - 0.4, square], [x + 0.7, y - 1.9, tilt, front - 1.6, rear - 1.6, half - 1.6, square]], { steps: 2 });
+      palmRing(q);
     });
   },
   tail(k) {

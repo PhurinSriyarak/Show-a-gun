@@ -15,6 +15,7 @@ const FINISH = {
   poly: { metalness: 0, roughness: 0.64, grain: [0.7, 0.035] },
   steel: { metalness: 0.65, roughness: 0.38 },
   stipple: { metalness: 0, roughness: 0.82, grain: [1.15, 0.5] },
+  dimple: { metalness: 0, roughness: 0.7, dimples: [2.55, 0.42] },
 };
 
 /** Moulded or blasted surface: bumps follow the model in mm and fade out when too small to see. */
@@ -61,6 +62,75 @@ function addGrain(material, [size, height]) {
   return material;
 }
 
+/**
+ * Round dimples of mixed sizes packed side by side, [spacing, depth] in mm: laid on from the
+ * side and from the front, blending over the corners. They thin out on faces that look to the rear.
+ */
+function addDimples(material, [size, depth]) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMm;\nvarying vec3 vOut;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMm = position;\nvOut = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vMm;
+        varying vec3 vOut;
+        vec3 dHash(vec2 p) {
+          vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          q += dot(q, q.yxz + 33.33);
+          return fract((q.xxy + q.yxx) * q.zyx);
+        }
+        // slope in xy, depth in z
+        vec3 dimple(vec2 p) {
+          const mat2 turn = mat2(0.79, 0.61, -0.61, 0.79);
+          vec2 q = turn * p;
+          vec2 cell = floor(q), a = vec2(9.0), b = vec2(9.0);
+          float r = 0.0;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            vec2 c = cell + vec2(i, j);
+            vec3 h = dHash(c + 57.0);
+            vec2 d = q - c - vec2(0.5 * mod(c.y, 2.0), 0.0) - 0.17 - 0.5 * h.xy;
+            if (dot(d, d) < dot(a, a)) { b = a; a = d; r = 0.36 + 0.26 * h.z; } else if (dot(d, d) < dot(b, b)) b = d;
+          }
+          // distance in from its own rim, or from the wall shared with the next one
+          float rim = r - length(a);
+          float wall = (dot(b, b) - dot(a, a)) / (2.0 * length(b - a)) - 0.05;
+          vec2 way = rim < wall ? -a / (length(a) + 1e-4) : normalize(b - a);
+          float t = clamp(min(rim, wall) / 0.26, 0.0, 1.0);
+          return vec3(-(way * turn) * 6.0 * t * (1.0 - t) / 0.26, t * t * (3.0 - 2.0 * t));
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          // turned, so the rows of cells do not show as rows
+          vec3 q = vMm / ${size.toFixed(3)};
+          vec3 facing = normalize(vOut);
+          float seen = (1.0 - smoothstep(0.5, 1.4, length(fwidth(q)))) * (1.0 - smoothstep(0.6, 0.97, facing.x));
+          if (seen > 0.0) {
+            float ahead = smoothstep(0.66, 0.76, abs(facing.x));
+            vec3 slope = vec3(0.0);
+            float cup = 0.0;
+            if (ahead < 1.0) { vec3 d = dimple(q.xy) * (1.0 - ahead); slope.xy += d.xy; cup += d.z; }
+            if (ahead > 0.0) { vec3 d = dimple(q.zy + 31.0) * ahead; slope.zy += d.xy; cup += d.z; }
+            vec3 dx = dFdx(q), dy = dFdy(q);
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+            vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+            float det = dot(sx, r1);
+            vec3 grad = sign(det) * (dot(slope, dx) * r1 + dot(slope, dy) * r2);
+            normal = normalize(abs(det) * normal - ${(depth * MM).toFixed(6)} * seen * grad);
+            diffuseColor.rgb *= 1.0 - 0.34 * cup * seen;
+          }
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => `dimples ${size} ${depth}`;
+  return material;
+}
+
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, ...more });
 const FIXED = {
   steel: std('#2a2d30', { metalness: 0.75, roughness: 0.4 }),
@@ -83,9 +153,9 @@ function bodyMaterial(colorId, finish) {
   const key = `${colorId}/${finish}`;
   if (!tinted.has(key)) {
     const hex = COLORS.find((c) => c.id === colorId).hex;
-    const { grain, ...look } = FINISH[finish];
+    const { grain, dimples, ...look } = FINISH[finish];
     const material = std(hex, { ...look, side: THREE.DoubleSide });
-    tinted.set(key, grain ? addGrain(material, grain) : material);
+    tinted.set(key, dimples ? addDimples(material, dimples) : grain ? addGrain(material, grain) : material);
   }
   return tinted.get(key);
 }
@@ -158,7 +228,7 @@ export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: C
   const body = bodyMaterial(color, part.finish || def.finish);
   const drawn = () => {
     for (const { slot, geometry } of partGeometry(def.id, part, ctx)) {
-      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : slot === 'stipple' ? bodyMaterial(color, 'stipple') : FIXED[slot]));
+      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : FIXED[slot] || bodyMaterial(color, slot)));
     }
   };
   if (part.model) {
