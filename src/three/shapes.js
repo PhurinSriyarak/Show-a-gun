@@ -491,6 +491,95 @@ function turret(k, x, y, r = 11, h = 15) {
   }
 }
 
+/* Dials are drawn lying along x, pointing outwards, then stood up on a scope. */
+
+const SEGMENTS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+/** White digit wrapped on a cylinder around x: its foot at x, centred at angle `a`, `h` high. */
+function digit(k, n, x, a, r, h) {
+  const w = h * 0.52;
+  const line = h * 0.15;
+  const bars = { a: [h, 0, 1], g: [h / 2, 0, 1], d: [0, 0, 1], b: [h * 0.75, 1, 0], c: [h * 0.25, 1, 0], f: [h * 0.75, -1, 0], e: [h * 0.25, -1, 0] };
+  for (const s of SEGMENTS[n]) {
+    const [up, side, flat] = bars[s];
+    const g = new THREE.BoxGeometry(flat ? line : h / 2 + line, 0.3, flat ? w + line : line);
+    g.translate(x + up, r, (side * w) / 2);
+    g.rotateX(a);
+    k.add(g, 'white');
+  }
+}
+/** Ring of tick marks around x, every fifth one longer. */
+function ticks(k, count, x, r, long = 2.6, from = 0, to = 2 * PI) {
+  for (let i = 0; i < count; i++) {
+    const h = i % 5 ? long * 0.6 : long;
+    const g = new THREE.BoxGeometry(h, 0.3, 0.3);
+    g.translate(x + h / 2, r, 0);
+    g.rotateX(from + (i / count) * (to - from));
+    k.add(g, 'white');
+  }
+}
+
+/** Low capped turret: scale with numbers, coin-edged knob, coin slot on top. */
+function dial(k, r = 17) {
+  k.turn([[-5, 0], [-5, r + 0.6], [0, r + 0.6], [0.6, r], [7.8, r], [8.2, r - 0.6], [8.6, r - 0.6], [9, r + 1.2], [17, r + 1.2], [18.6, r - 0.4], [18.6, 0]], { seg: 72 });
+  k.knurl(9.4, 16.8, r + 1.1, 38, { size: 1.8 });
+  ticks(k, 60, 0.9, r);
+  for (let i = 0; i < 12; i++) digit(k, i % 10, 4.4, (i / 12) * 2 * PI, r, 2.4);
+  k.turn([[18.5, r - 5.2], [18.75, r - 5.2], [18.75, r - 4.8], [18.5, r - 4.8]], { slot: 'white', seg: 48 });
+  k.box(18, 18.8, -r * 0.62, r * 0.62, -0.7, 0.7, 'dark', 0.1);
+}
+
+/** Dimmer knob: numbers, two coin-edged bands with a dark groove between, a plain ringed face. */
+function dimmer(k, r = 17) {
+  k.turn([[-5, 0], [-5, r + 0.6], [0, r + 0.6], [0.6, r], [5.4, r], [5.8, r + 1], [12, r + 1], [12.4, r - 0.6], [13.4, r - 0.6], [13.8, r + 1.6], [19, r + 1.6], [20.6, r], [20.6, 0]], { seg: 72 });
+  k.knurl(6.2, 11.8, r + 0.9, 38, { size: 1.8 });
+  k.knurl(14.2, 18.8, r + 1.5, 46, { size: 1.4 });
+  k.turn([[12.3, r - 0.4], [12.3, r + 0.3], [13.5, r + 0.3], [13.5, r - 0.4]], { slot: 'dark', seg: 48 });
+  for (let i = 0; i < 11; i++) digit(k, i % 2 ? 0 : 1 + i / 2, 1.6, (i / 11) * 2 * PI, r, i % 2 ? 1.2 : 2.8);
+  k.turn([[20.5, 8.2], [20.8, 8.2], [20.8, 9], [20.5, 9]], { slot: 'white', seg: 48 });
+}
+
+/** Flip-up lens cover on the rear end of a tube at x = 0, swung open and leaning `lean` degrees above the tube. */
+function flipCover(k, r, len, lean) {
+  const slot = 'rubber';
+  k.pipe(-len, 0, r, r - 2.4, { slot, seg: 64 });
+  k.pipe(-1.4, 2.2, r - 1.5, r - 3.6, { slot, seg: 64 });
+  const [px, py] = [-5, r + 4.4];
+  for (const s of [1, -1]) k.side([[-14, r - 2, 2], [-9, r + 5, 3], [-2.4, r + 7.4, 3], [-1, r - 2, 1]], 2.6, { z: s * 6, slot, bevel: 0.7 });
+  k.pin(px, py, 1.5, -7.8, 7.8, 'bolt');
+  const swing = at(px, py).multiply(rotZ(270 - lean, 0, 0)).multiply(at(-px, -py));
+  k.moved(swing, (q) => {
+    q.turn([[2.8, 0], [2.8, r - 3], [0.2, r - 2.4], [0.2, r], [4.6, r], [5.8, r - 1.2], [5.8, 0]], { slot, seg: 64 });
+    q.tube(1.4, 3, r * 0.7, { slot, seg: 56 });
+    q.side([[-7, r + 2.4, 2], [-6.4, r + 6.4, 2], [3, r + 6, 3], [5.8, r - 3, 1], [1, r - 3, 1], [0.6, r + 1.6, 1]], 8.8, { slot, bevel: 1 });
+    for (const a of [-PI / 2, 0, PI / 2]) {
+      const m = new THREE.Matrix4().makeRotationX(a);
+      if (a !== 0) q.moved(m, (t) => t.box(1, 4.6, -r - 3.6, -r + 1.6, -2, 2, slot, 1));
+      else q.box(1, 4.6, -r - 4.4, -r + 1.6, -2.4, 2.4, slot, 1);
+    }
+  });
+}
+
+/** Two-piece scope ring on its own clamp, eight-sided on top. */
+function scopeRing(k, x, y, r, half = 9.5) {
+  clamp(k, x - half, x + half);
+  const o = r + 5;
+  const hole = Array.from({ length: 48 }, (_, i) => [r * Math.cos((i / 48) * 2 * PI), y + r * Math.sin((i / 48) * 2 * PI)]);
+  k.along(
+    [[-11, 2, 1], [11, 2, 1], [12, y - o - 1, 4], [o, y - 9, 2], [o, y + 9, 1], [9.4, y + o, 1], [-9.4, y + o, 1], [-o, y + 9, 1], [-o, y - 9, 2], [-12, y - o - 1, 4]],
+    x - half, x + half, { slot: 'steel', bevel: 0.9, holes: [hole] },
+  );
+  for (const s of [1, -1]) {
+    k.box(x - half - 0.1, x + half + 0.1, y - 0.35, y + 0.35, s > 0 ? r : -o - 0.1, s > 0 ? o + 0.1 : -r, 'dark', 0.05);
+    // cap screws, square to the sloping faces
+    k.moved(at(0, y).multiply(new THREE.Matrix4().makeRotationX(s * 0.79)), (q) => {
+      for (const dx of [-5.4, 5.4]) {
+        q.post(x + dx, 0, 2.4, r + 3, r + 5.3, 'steel');
+        q.post(x + dx, 0, 1.3, r + 5.2, r + 5.4, 'dark');
+      }
+    });
+  }
+}
+
 /** Tall skeleton riser for small sights. */
 function riser(k, top, half = 15) {
   clamp(k, -20, 20, { lever: true });
@@ -583,6 +672,38 @@ export const optics = {
     const spin = (a) => at(0, 42, 0).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(at(0, -42, 0));
     k.moved(spin(-PI / 2), (q) => turret(q, -8, 61));
     k.moved(spin(PI / 2), (q) => turret(q, -8, 61, 12, 10));
+  },
+  lpvo(k) {
+    const y = 42;
+    const mid = -32; // middle of the turrets
+    for (const x of [-76, 14]) scopeRing(k, x, y, 15);
+    k.moved(at(0, y), (q) => {
+      // straight tube, then the zoom ring and the wider eyepiece
+      q.turn([[-122, 13], [-122, 15], [49, 15], [51, 17], [54, 17], [54, 13]], { seg: 72 });
+      q.turn([[53.4, 14], [53.4, 16.4], [55, 16.4], [55, 14]], { slot: 'dark', seg: 56 });
+      q.turn([[54.8, 14], [54.8, 20.4], [56, 21.6], [76, 21.6], [76.6, 22.2], [82.4, 22.2], [83, 21.4], [83, 14]], { seg: 72 });
+      q.knurl(56.6, 75.6, 21.7, 44, { size: 2 });
+      q.turn([[82.8, 14], [82.8, 20.4], [83.6, 20.8], [124, 20.8], [126, 19.8], [126, 16.4], [123, 15.6], [122.8, 14]], { seg: 72 });
+      [1, 2, 3, 4, 5, 6].forEach((n, i) => digit(q, n, 78.2, 2.4 - i * 0.42, 22.2, 2.8));
+      q.tube(-117, -116, 13.4, { slot: 'amber' });
+      q.tube(121, 122, 15.8, { slot: 'lens' });
+      // turret housing with a dial on top and on the right, dimmer on the left
+      q.loft([
+        [mid - 27, 0, 90, 15, 15, 15, 2.1], [mid - 21, 0, 90, 16.4, 16.4, 16.4, 2.3], [mid - 14, 0, 90, 19, 19, 19, 2.7], [mid, 0, 90, 19.6, 19.6, 19.6, 2.9],
+        [mid + 14, 0, 90, 19, 19, 19, 2.7], [mid + 21, 0, 90, 16.4, 16.4, 16.4, 2.3], [mid + 27, 0, 90, 15, 15, 15, 2.1],
+      ], { steps: 6 });
+      const out = (turn) => at(mid).multiply(turn).multiply(rotZ(90, 0, 0)).multiply(at(20.6));
+      const roll = (a) => new THREE.Matrix4().makeRotationX(a);
+      q.moved(out(roll(0)), (d) => dial(d));
+      q.moved(out(roll(-PI / 2)), (d) => dial(d));
+      q.moved(out(roll(PI / 2)), (d) => dimmer(d));
+      // throw lever on the zoom ring
+      q.post(66, 0, 5, 21, 25, 'steel');
+      q.post(66, 0, 3.6, 24, 41, 'steel');
+      for (let i = 0; i < 12; i++) q.post(66 + 3.6 * Math.cos((i / 12) * 2 * PI), 3.6 * Math.sin((i / 12) * 2 * PI), 0.6, 27, 40.4, 'steel');
+      q.moved(at(127), (c) => flipCover(c, 23.4, 24, 52));
+      q.moved(at(-124).multiply(new THREE.Matrix4().makeRotationY(PI)), (c) => flipCover(c, 17.6, 24, 42));
+    });
   },
   micro(k) {
     riser(k, 26);

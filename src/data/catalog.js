@@ -21,6 +21,7 @@ export const COLORS = [
   { id: 'od', hex: '#555e43', th: 'เขียว OD', en: 'OD green' },
   { id: 'blue', hex: '#2c62c9', th: 'น้ำเงินซ้อม', en: 'Training blue' },
   { id: 'white', hex: '#d8d9d6', th: 'ขาว', en: 'White' },
+  { id: 'bronze', hex: '#5e4a42', th: 'บรอนซ์น้ำตาล', en: 'Bronze' },
 ];
 
 const none = { n: 0, id: 'none', th: 'ไม่ใส่', en: 'None' };
@@ -157,6 +158,7 @@ export const CATEGORIES = [
       p(5, 'prism', 'สโคปปริซึม', 'Prism scope', S.optics.prism),
       p(6, 'scope', 'สโคปซูม', 'Variable scope', S.optics.scope, { at: 84 }),
       p(7, 'micro', 'เรดดอทเล็กบนฐานยก', 'Micro red dot on riser', S.optics.micro),
+      p(8, 'lpvo', 'สโคป LPVO 1.2-6x', 'LPVO scope 1.2-6x', S.optics.lpvo, { at: 92 }),
     ],
   },
   {
