@@ -1,5 +1,7 @@
 // Upper receivers: forged flat-top, slick side and billet. Display shapes only:
-// the body is solid, the dust cover is shut, nothing is modelled inside.
+// the body is solid. Behind the dust cover is a shallow pocket with a plain steel
+// cylinder in it, so there is something to see when the cover drops open.
+// Three pieces can move: 'cover', 'bolt' and 'handle' (see action.js).
 // x runs to the rear from the front face, y up from the bore, z to the shooter's
 // left; the ejection port is on the right (-z).
 import * as THREE from 'three';
@@ -42,8 +44,19 @@ const outline = [
 /* ---------- right side: port and dust cover ---------- */
 
 const COVER = { x0: 18.2, x1: 103.6, y0: -2.6, y1: 16 };
+const PORT = { x0: 25, x1: 97, y0: -0.6, y1: 14 };
+/** Middle of the cover's hinge rod: [y, z]. */
+export const HINGE = [-5.4, -(WALL + 1.5)];
 
-/** Shut dust cover on its hinge rod: two pressed panels and the latch in the middle. */
+/** Smooth cylinder seen through the port. Its rear end stays out of sight inside the body. */
+function bolt(k) {
+  k.turn([[25.6, 0], [25.6, 7.4], [26.4, 8.6], [33, 8.6], [33.4, 7], [36.6, 7], [37, 11], [37.8, 11.6], [134, 11.6], [134, 0]], { slot: 'bolt', seg: 56 });
+  // shallow notches down the side and one long groove ahead of them
+  for (let i = 0; i < 9; i++) k.box(68 + i * 3.4, 69.4 + i * 3.4, 1, 8, -11.75, -8.6, 'dark', 0.2);
+  k.box(41, 63, 3.4, 4.2, -11.6, -7.6, 'dark', 0.1);
+}
+
+/** Dust cover, drawn shut: two pressed panels and the latch in the middle. */
 function dustCover(k) {
   const { x0, x1, y0, y1 } = COVER;
   const z = -(WALL + 0.75);
@@ -59,15 +72,19 @@ function dustCover(k) {
   k.box(51.2, 68.2, 3.6, 13.2, z - 1.4, z, 'steel', 0.6);
   k.box(53.4, 66, 6.2, 12, z - 2.4, z - 1, 'steel', 0.5);
   k.box(53.8, 65.6, 4.4, 6, z - 1.62, z - 1.5, 'dark', 0.1);
-  // hinge rod, its spring and the lugs it runs through
-  k.tube(11.6, 108.4, 1.1, { y: -5.4, z: -(WALL + 1.5), slot: 'steel', seg: 12 });
-  for (let x = 50; x < 70; x += 1.6) k.tube(x, x + 0.9, 1.65, { y: -5.4, z: -(WALL + 1.5), slot: 'steel', seg: 10 });
+}
+
+/** Hinge rod of the cover, its spring and the lugs it runs through. */
+function hinge(k) {
+  k.tube(11.6, 108.4, 1.1, { y: HINGE[0], z: HINGE[1], slot: 'steel', seg: 12 });
+  for (let x = 50; x < 70; x += 1.6) k.tube(x, x + 0.9, 1.65, { y: HINGE[0], z: HINGE[1], slot: 'steel', seg: 10 });
   for (const [a, b] of [[11.2, 18], [103.8, 108.8]]) k.box(a, b, -8.6, -2.2, -(WALL + 2.6), -WALL + 1, 'body', 1.2);
 }
 
-/** Port edge showing round the cover, and the lip below it. */
+/** Port edge showing round the cover, the pocket behind it, and the lip below. */
 const portSteps = [
   { on: area(rect(COVER.x0 - 1.6, COVER.x1 + 1.6, COVER.y0 - 1.4, COVER.y1 + 1.4, 2.4)), by: -0.5, wall: 0.5, climb: 'round' },
+  { on: area(rect(PORT.x0, PORT.x1, PORT.y0, PORT.y1, 2)), to: 2.6, wall: 0.6, climb: 'flat' },
   { on: area(rect(-10, 172, -60, -8.4, 0)), by: 0.45, wall: 0.7, climb: 'round' },
 ];
 
@@ -125,8 +142,9 @@ function lugs(k) {
   }
 }
 
-/** T-handle at the back with its latch on the left. */
+/** T-handle at the back with its latch on the left, on a bar that lies hidden in the body. */
 function chargingHandle(k) {
+  k.box(118, 190, 17.4, 23, -6.4, 6.4, 'steel', 0.8);
   k.box(186, 208, 16.5, 23, -8, 8, 'steel');
   k.loft([[204, 20, 90, 3.5, 3.5, 25, 5], [209, 20, 90, 3.5, 3.5, 24, 5]], { slot: 'steel', steps: 2 });
   k.side([[186, 16, 2], [186, 23.5, 2], [209, 24, 3], [212, 16, 3]], 8, { z: 24, slot: 'steel', bevel: 1.6 });
@@ -139,8 +157,11 @@ function body(k, { right, left, bevel = false }) {
   k.rail(FRONT - 1.4, REAR + 0.4, 33);
   threadedNose(k);
   lugs(k);
-  chargingHandle(k);
-  dustCover(k);
+  k.box(PORT.x0 + 0.2, PORT.x1 - 0.2, PORT.y0 + 0.2, PORT.y1 - 0.2, -3.2, -2, 'dark', 0.1);
+  hinge(k);
+  k.node('handle', chargingHandle);
+  k.node('bolt', bolt);
+  k.node('cover', dustCover);
 }
 
 /* ---------- the three uppers ---------- */

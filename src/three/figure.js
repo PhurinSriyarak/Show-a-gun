@@ -201,6 +201,38 @@ export class Figure {
     return this.#mesh(at);
   }
 
+  /**
+   * The baked `mesh` on live bones, for moving pictures: exactly the same while the bones stay
+   * in `pose`, and bent by the graphics card once they move.
+   */
+  rig(mesh, pose) {
+    const n = this.weldOf.length;
+    const index = new Uint16Array(n * 4);
+    const weight = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const w = this.weldOf[i] * 4;
+      index.set(this.welded.joint.subarray(w, w + 4), i * 4);
+      weight.set(this.welded.weight.subarray(w, w + 4), i * 4);
+    }
+    const g = mesh.geometry.clone();
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+    const live = new THREE.SkinnedMesh(g, this.materials);
+    const bones = pose.map(({ q, p }) => {
+      const b = new THREE.Bone();
+      b.position.copy(p);
+      b.quaternion.copy(q);
+      b.updateMatrix();
+      return b;
+    });
+    live.add(...bones);
+    live.bind(new THREE.Skeleton(bones, bones.map((b) => b.matrix.clone().invert())), new THREE.Matrix4());
+    live.frustumCulled = false;
+    live.castShadow = live.receiveShadow = true;
+    live.raycast = () => {};
+    return live;
+  }
+
   #mesh(at) {
     const n = this.weldOf.length;
     const position = new Float32Array(n * 3);

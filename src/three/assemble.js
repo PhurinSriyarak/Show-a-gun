@@ -226,9 +226,19 @@ function partGeometry(cat, part, ctx) {
 export function makePart(def, part, color, ctx = { front: -235, rear: 186, hg: CATEGORIES.find((c) => c.id === 'handguard').parts[0] }) {
   const group = new THREE.Group();
   const body = bodyMaterial(color, part.finish || def.finish);
+  const piece = (name) => {
+    let node = group.children.find((o) => o.name === name);
+    if (!node) {
+      node = new THREE.Group();
+      node.name = name;
+      group.add(node);
+    }
+    return node;
+  };
   const drawn = () => {
-    for (const { slot, geometry } of partGeometry(def.id, part, ctx)) {
-      group.add(new THREE.Mesh(geometry, slot === 'body' ? body : FIXED[slot] || bodyMaterial(color, slot)));
+    for (const { slot, geometry, node } of partGeometry(def.id, part, ctx)) {
+      // pieces that move on their own (bolt, dust cover, ...) get a group each
+      (node ? piece(node) : group).add(new THREE.Mesh(geometry, slot === 'body' ? body : FIXED[slot] || bodyMaterial(color, slot)));
     }
   };
   if (part.model) {

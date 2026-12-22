@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { assemble, modelStore, MM } from '../three/assemble';
-import { holdBuild } from '../three/hold';
+import { holdBuild, stanceKey } from '../three/hold';
+import { Actor } from '../three/action';
 import { aimSun, fitDistance, makeEnvironment, softenShadow, tuneRenderer } from '../three/studio';
 import { CATEGORY } from '../data/catalog';
 
@@ -43,11 +44,14 @@ function useHeld(figure, build, models) {
   return figure ? held : null;
 }
 
-function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPick, onLabels }) {
+function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPick, onLabels, onReloading }) {
   const { gl, scene, camera, size, invalidate } = useThree();
   const controls = useRef(null);
   const sun = useRef(null);
   const floor = useRef(null);
+  const still = useRef(null); // the figure as posed
+  const live = useRef(null); // the same figure on moving bones, once there is something to do
+  const actor = useRef(null);
   const motion = useRef({ t: 0, side: 1, tween: null, drag: null });
   const models = useSyncExternalStore(modelStore.subscribe, modelStore.version);
   // `models` changes when a .glb finishes loading, which means: build it again
@@ -57,13 +61,50 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
   const latest = useRef({});
 
   useLayoutEffect(() => {
-    latest.current = { root, exploded, size, held };
+    latest.current = { root, exploded, size, held, build, figure };
     const box = boxAt(root, 0);
     place(root, motion.current.t);
     floor.current.position.y = held ? held.floor : box.min.y - 0.25;
     aimSun(sun.current, held ? { center: held.box.getCenter(new THREE.Vector3()), reach: 11 } : { center: new THREE.Vector3() });
     invalidate();
-  }, [root, exploded, size, held, invalidate]);
+  }, [root, exploded, size, held, build, figure, invalidate]);
+
+  /** The figure and the gun, ready to move; null while the stance is not there yet. */
+  const wake = useCallback(() => {
+    const { root: r, held: h, build: b, figure: f, exploded: open } = latest.current;
+    if (!actor.current && h && !open && h.key === stanceKey(b)) {
+      actor.current = new Actor(f, h, r);
+      live.current.add(actor.current.group);
+      still.current.visible = false;
+    }
+    return actor.current;
+  }, []);
+  // get it ready while nothing is going on, and drop it as soon as the build changes
+  useEffect(() => {
+    if (!held || exploded) return undefined;
+    const id = setTimeout(() => {
+      wake();
+      invalidate();
+    }, 350);
+    const [stage, posed] = [live.current, still.current];
+    return () => {
+      clearTimeout(id);
+      if (!actor.current) return;
+      stage.remove(actor.current.group);
+      actor.current.dispose();
+      actor.current = null;
+      posed.visible = true;
+      onReloading(false);
+    };
+  }, [root, held, exploded, wake, invalidate, onReloading]);
+  useFrame(() => {
+    const a = actor.current;
+    if (!a?.active) return;
+    const was = a.reloading;
+    a.step(performance.now());
+    if (was && !a.reloading) onReloading(false);
+    if (a.active) invalidate();
+  });
 
   useEffect(() => {
     const env = makeEnvironment(gl);
@@ -179,6 +220,16 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
       motion.current.side *= -1;
       goHome();
     },
+    fire(on) {
+      (on ? wake() : actor.current)?.fire(on);
+      invalidate();
+    },
+    reload() {
+      if (!wake()) return;
+      actor.current.reload();
+      onReloading(true);
+      invalidate();
+    },
     pan(dx, dy) {
       const c = controls.current;
       const k = camera.position.distanceTo(c.target) * 0.05;
@@ -249,7 +300,8 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
       >
         <primitive object={root} />
       </group>
-      {held && !exploded && <primitive object={held.mesh} />}
+      <group ref={still}>{held && !exploded && <primitive object={held.mesh} />}</group>
+      <group ref={live} />
       <OrbitControls
         ref={controls}
         makeDefault

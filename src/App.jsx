@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Camera, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
+  ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Camera, Crosshair, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
   PersonStanding, Redo2, RefreshCw, Repeat, RotateCcw, Search, Share2, Sun, Undo2,
 } from 'lucide-react';
 import Viewer from './components/Viewer';
@@ -18,6 +18,8 @@ import { FIGURE, loadFigure } from './three/figure';
 import { Box3 } from 'three';
 
 const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || DEFAULT_BUILD;
+/** Letter of a key press, also when the keyboard is set to Thai. */
+const keyOf = (e) => (/^Key[A-Z]$/.test(e.code) && !/^[a-z]$/i.test(e.key) ? e.code.slice(3) : e.key).toLowerCase();
 const lengthOf = (build) => {
   const box = new Box3().setFromObject(assemble(build));
   return Math.round((box.max.x - box.min.x) / MM);
@@ -37,6 +39,7 @@ export default function App() {
   const [comparing, setComparing] = useState(false);
   const [figure, setFigure] = useState(null);
   const [holding, setHolding] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState({ width: 1000, height: 600 });
   const [credits, setCredits] = useState(() => location.hash === '#credits');
@@ -117,6 +120,11 @@ export default function App() {
     say(t('loaded'));
   };
 
+  // things to do with the gun in hand
+  const inHand = holding && !!figure && !exploded;
+  const fire = useCallback((on) => viewer.current?.fire(on), []);
+  const reload = useCallback(() => viewer.current?.reload(), []);
+
   const movable = CATEGORIES.filter((c) => c.at && build[c.id].id !== 'none').map((c) => c.id);
   const activeMove = positioning ? (movable.includes(moveCat) ? moveCat : movable[0]) : undefined;
   const shift = (id, v) => {
@@ -127,7 +135,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       const mod = e.ctrlKey || e.metaKey;
-      const k = e.key.toLowerCase();
+      const k = keyOf(e);
       if (credits) {
         if (k === 'escape') closeCredits();
         return;
@@ -146,7 +154,11 @@ export default function App() {
         e.preventDefault();
         redo();
       } else if (mod) return;
-      else if (k === 'r') viewer.current?.reset();
+      else if (inHand && (k === 'f' || k === 'r')) {
+        if (e.repeat) return;
+        if (k === 'f') fire(true);
+        else reload();
+      } else if (k === 'r') viewer.current?.reset();
       else if (k === 'escape') {
         if (exploded) {
           setExploded(false);
@@ -158,9 +170,16 @@ export default function App() {
         viewer.current?.pan(...{ arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]);
       }
     };
+    const letGo = (e) => (e.type === 'blur' || keyOf(e) === 'f') && fire(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [credits, closeCredits, dialog, exploded, positioning, undo, redo]);
+    window.addEventListener('keyup', letGo);
+    window.addEventListener('blur', letGo);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', letGo);
+      window.removeEventListener('blur', letGo);
+    };
+  }, [credits, closeCredits, dialog, exploded, positioning, undo, redo, inHand, fire, reload]);
 
   const actions = [
     [Dices, 'random', () => { closeAll(); set(randomBuild()); }],
@@ -171,6 +190,18 @@ export default function App() {
     [Bookmark, 'saves', () => setDialog('saves')],
     [RotateCcw, 'restart', () => { closeAll(); set(DEFAULT_BUILD); }],
   ];
+  const trigger = {
+    onPointerDown: (e) => {
+      if (e.button) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      fire(true);
+    },
+    onLostPointerCapture: () => fire(false),
+    onKeyDown: (e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && fire(true),
+    onKeyUp: (e) => (e.key === ' ' || e.key === 'Enter') && fire(false),
+    onBlur: () => fire(false),
+    onContextMenu: (e) => e.preventDefault(), // a long press on a phone
+  };
   const common = { t, lang, build, say, onClose: () => setDialog(null) };
   const hold = {
     onPointerDown: () => setComparing(true),
@@ -225,6 +256,7 @@ export default function App() {
             onShiftEnd={seal}
             onPick={openCat}
             onLabels={setLabels}
+            onReloading={setReloading}
             fallback={t('noGl')}
           />
           {exploded ? (
@@ -244,7 +276,7 @@ export default function App() {
               <div className="tools">
                 <IconButton icon={Eye} label={t('compare')} aria-pressed={comparing} {...hold} />
                 <IconButton icon={Repeat} label={t('flip')} onClick={() => viewer.current.flip()} />
-                <IconButton icon={RefreshCw} label={t('reset')} onClick={() => viewer.current.reset()} />
+                <IconButton icon={RefreshCw} label={inHand ? t('reset') : `${t('reset')} (R)`} onClick={() => viewer.current.reset()} />
                 <IconButton icon={MoveHorizontal} label={t('position')} aria-pressed={positioning} onClick={() => { setMoveCat(cat || moveCat); setPositioning(!positioning); }} />
                 <IconButton
                   icon={Maximize}
@@ -252,6 +284,12 @@ export default function App() {
                   onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current.requestFullscreen?.())?.catch(() => {})}
                 />
               </div>
+              {inHand && !positioning && (
+                <div className="act">
+                  <button type="button" className="primary" disabled={reloading} {...trigger}><Crosshair size={18} />{t('fire')}<kbd>F</kbd></button>
+                  <button type="button" disabled={reloading} onClick={reload}><ArrowDownUp size={18} />{t('reload')}<kbd>R</kbd></button>
+                </div>
+              )}
               <a className="credit-link" href="#credits">{t('credits')}</a>
               {!positioning && <p className="hint">{comparing ? t('comparing') : t('hint')}</p>}
               {positioning && (

@@ -98,6 +98,7 @@ const fromTriangles = (pos) => {
 export class Kit {
   constructor() {
     this.slots = {};
+    this.nodes = {};
   }
 
   add(geometry, slot = 'body') {
@@ -367,14 +368,24 @@ export class Kit {
     }
   }
 
+  /** Run fn and keep what it draws apart, as a piece called `name` that can move by itself. */
+  node(name, fn) {
+    const { slots } = this;
+    this.slots = this.nodes[name] ||= {};
+    fn(this);
+    this.slots = slots;
+  }
+
   build() {
-    return Object.entries(this.slots).map(([slot, list]) => {
-      const geometry = mergeGeometries(list);
-      list.forEach((g) => g.dispose());
-      geometry.computeBoundingBox();
-      geometry.computeBoundingSphere();
-      return { slot, geometry };
-    });
+    const merge = (slots, node) =>
+      Object.entries(slots).map(([slot, list]) => {
+        const geometry = mergeGeometries(list);
+        list.forEach((g) => g.dispose());
+        geometry.computeBoundingBox();
+        geometry.computeBoundingSphere();
+        return { slot, geometry, node };
+      });
+    return [...merge(this.slots), ...Object.entries(this.nodes).flatMap(([name, slots]) => merge(slots, name))];
   }
 }
 
