@@ -24,5 +24,3 @@ dist-ssr
 *.sw?
 
 # Third-party character: its licence is not known yet, so it must not go to a public repo
-/Miku 3D models/
-/public/models/character/

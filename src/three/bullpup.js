@@ -10,6 +10,7 @@ import { SMOOTH, area, plate, stroke } from './relief.js';
 const { PI } = Math;
 const TUBE = octagon(21.5, 13); // receiver and handguard share one section
 const REAR = 462; // back of the chassis
+const NOTCH = -14.5; // floor of the notch that lets the bolt handle out
 const curve = (...points) => points.map(([x, y]) => [x, y, SMOOTH]);
 const rect = (x0, x1, y0, y1, r = 0) => area([[x0, y0, r], [x1, y0, r], [x1, y1, r], [x0, y1, r]]);
 const spin = (a) => new THREE.Matrix4().makeRotationX(a);
@@ -76,25 +77,27 @@ export function handguard(k, len, rail) {
 /* ---------- receiver ---------- */
 
 export function receiver(k) {
-  band(k, 0, 250, TUBE, TUBE, {
+  band(k, 0, 248, TUBE, TUBE, {
     thickness: 3,
     // four leaning windows on both shoulders
     cut: (kind) => (kind === 'upper' ? { through: [4, 24, 44, 64].map((x) => lean(x, 7.6, -7.4, 6.8, 10, 2.8)) } : {}),
   });
   k.along(octagon(17, 10.5, 1), 1, 100, { slot: 'dark' });
   topRail(k, 0, 216);
-  // open on the right behind the hump, where the bolt lies
-  k.along([
-    [21.5, 8.5], [8.5, 21.5], [-8.6, 21.5, 0.8], [-9.6, 18.4, 0.8], [2, 15], [4, 12], [4, -4], [-21, -4], [-21.5, -8.5], [-8.5, -21.5], [8.5, -21.5], [21.5, -8.5],
-  ], 249, 347);
-  k.box(251, 345.6, -3.9, 14.6, 3.4, 3.9, 'dark', 0.1);
-  k.box(250.4, 336, -1.6, -0.3, -20.6, 4, 'dark', 0.1);
+  // open on the right behind the hump, where the bolt lies; deeper at the front, for its handle
+  const open = (...floor) => [[21.5, 8.5], [9.9, 20.1], [-8.6, 20.1, 0.8], [-9.6, 17.2, 0.8], [2, 15], [4, 12], ...floor, [-8.5, -21.5], [8.5, -21.5], [21.5, -8.5]];
+  k.along(open([4, NOTCH], [NOTCH - 1, NOTCH]), 248, 262, { bevel: 0.1 });
+  k.along(open([4, -4], [-21, -4], [-21.5, -8.5]), 261.6, 347, { bevel: 0.1 });
+  k.box(249.2, 345.6, NOTCH, 14.6, 3.4, 3.9, 'dark', 0.1);
   // closed again, with a long groove along the top
   band(k, 346, REAR, TUBE, TUBE, {
     thickness: 3, depth: 1.2,
     cut: (kind) => (kind === 'top' ? { sunk: [slotAt(352, REAR - 26, -3.4, 3.4, 1.4)] } : kind === 'upper' ? { sunk: [slotAt(352, REAR - 6, -2.2, 0.6, 1)] } : {}),
   });
   k.along(octagon(18, 11), 346.4, 350, { slot: 'dark' });
+  // raked front edge of that cover
+  const lip = (top, low) => [[8.5, 21.5, top], [-8.5, 21.5, top], [-21.5, 8.5, low], [-19.4, 6.4, low], [-7.3, 18.5, top], [8.5, 18.5, top]].map(([z, y, x]) => [x, y, z]);
+  k.skin([lip(340, 347), lip(347.2, 347.2)]);
   k.box(439, 459, 21, 26.6, -8.4, 8.4, 'body', 1.4);
 }
 
@@ -110,7 +113,9 @@ const UNDER = [
 const FLANK = 24.5;
 const BODY = 19;
 
-const chassisSteps = [
+const SKIN = 19.6; // inside of the thin wall beside the bolt
+
+const outside = [
   { to: FLANK },
   // the band leans in along its lower edge; the stock and the well below it stand out a little
   { on: rect(-14, 900, -400, -17.5), by: -6.5, wall: 7.5, climb: 'flat' },
@@ -123,13 +128,19 @@ const chassisSteps = [
 const lever = (d) => [[415.5 - d, -25.6 - d, 1], [309 + d, -25.6 - d, 1.4], [309 + d, -35.2 + d, 1.4], [400.6 + d, -35.2 + d], [400.6 + d, -43.6 + d, 1.4], [415.5 - d, -43.6 + d, 1.4]];
 
 export function chassis(k) {
-  const half = (left, edge, steps) => {
-    const own = [...chassisSteps, ...steps];
-    const flat = [{ to: 0.1 }];
-    k.add(plate({ edge: [[217, -5, 3], [217, 9], ...edge, [REAR, 9, 1], ...UNDER], round: 1.4, left: left ? own : flat, right: left ? flat : own }));
-  };
-  half(true, [], [{ on: rect(357.4, 370.4, -45.6, -28.6, 1.6), by: -1.6, wall: 0.7, climb: 'flat' }]);
-  half(false, [[249, 9], [249, -0.6, 2], [337, -0.6, 5], [345.6, 9, 3]], [{ on: area(lever(0)), by: -2.4, wall: 0.5, climb: 'flat' }]);
+  const edge = (...gap) => [[217, -5, 3], [217, 9], ...gap, [REAR, 9, 1], ...UNDER];
+  k.add(plate({ edge: edge(), round: 1.4, left: [...outside, { on: rect(357.4, 370.4, -45.6, -28.6, 1.6), by: -1.6, wall: 0.7, climb: 'flat' }], right: [{ to: 0.1 }] }));
+  // the right half has the opening for the bolt, with a notch for its handle, and is hollow behind it
+  const hollow = (x1, y0) => ({ on: rect(249, x1, y0, 40), to: -SKIN, wall: 0.2, climb: 'flat' });
+  k.add(plate({
+    edge: edge([249, 9], [249, NOTCH, 5.5], [261.6, NOTCH, 5], [261.6, -0.6, 2], [341, -0.6, 7], [344.6, 9, 2.5]), round: 1.4,
+    left: [{ to: -0.1 }, hollow(346, -8), hollow(262.4, -18)],
+    right: [...outside, { on: area(lever(0)), by: -2.4, wall: 0.5, climb: 'flat' }],
+    middle: (x, y) => (x > 248.9 && x < 346 && y > -18 ? -SKIN : 0),
+  }));
+  // keep what shows of the inside dark
+  for (const [x0, x1, top] of [[249.1, 249.5, 8.6], [345.2, 348, 9.3]]) k.box(x0, x1, NOTCH, top, -SKIN, 3.4, 'dark', 0.1);
+  k.box(249.4, 262, NOTCH - 0.8, NOTCH - 0.3, -SKIN - 0.6, -14, 'dark', 0.1);
 
   // hump over the back end of the rail, and the little plate behind it
   const ring = (x, list) => list.map(([z, y]) => [x, y, z]);
@@ -164,10 +175,10 @@ export function chassis(k) {
     flush(k, 182, -128, s * 18.7, 3);
     flush(k, 68.8, -46, s * 17, 2);
     flush(k, 440, -112, s * BODY, 2.8);
-    k.moved(spin(s * 1.02), (q) => {
-      q.post(226, 0, 2.9, 24, 26.6, 'dark');
-      q.post(226, 0, 2.3, 24, 26.7, 'bolt');
-      q.post(226, 0, 1.3, 26, 26.8, 'dark');
+    k.moved(spin(s * 1.02).setPosition(226, 25.6, s * 15.4), (q) => {
+      q.post(0, 0, 2.9, -2, 0.1, 'dark');
+      q.post(0, 0, 2.3, -2, 0.2, 'bolt');
+      q.post(0, 0, 1.3, -1, 0.3, 'dark');
     });
     // safety: ribbed roller in its window, a white and a red mark above
     for (let i = 0; i < 7; i++) k.box(89.4 + i * 2, 90.8 + i * 2, -36.4, -28.2, s > 0 ? 15 : -18.4, s > 0 ? 18.4 : -15, 'steel', 0.4);
@@ -179,6 +190,17 @@ export function chassis(k) {
       q.tube(FLANK - 6, FLANK + 1, 5.2, { slot: 'dark' });
     });
   }
+  // thumb screw on the shoulder of the hump, over the bolt
+  k.moved(spin(-0.8).setPosition(241.6, 17.6, -17), (q) => {
+    q.post(0, 0, 2.4, -2, 1.4, 'steel');
+    q.post(0, 0, 4, 1, 5.6, 'steel');
+    q.post(0, 0, 3.3, 5.5, 6.3, 'steel');
+    q.box(-3.4, 3.4, 6, 6.4, -0.55, 0.55, 'dark', 0.1);
+    for (let i = 0; i < 24; i++) {
+      const [x, z] = [4 * Math.cos((i / 12) * PI), 4 * Math.sin((i / 12) * PI)];
+      q.box(x - 0.4, x + 0.4, 1.4, 5.2, z - 0.4, z + 0.4, 'steel', 0.1);
+    }
+  });
   for (const x of [96, 127, 158, 189]) hole(k, x, -12, -FLANK);
   for (const x of [66, 364]) flush(k, x, x > 200 ? -7 : -12, -FLANK);
   for (const x of [66, 82, 300, 400]) flush(k, x, x > 200 ? -7 : -12, FLANK, x === 82 ? 3.8 : 2.8);
@@ -201,22 +223,24 @@ export function chassis(k) {
 /* ---------- bolt, trigger, magazine, butt ---------- */
 
 export function bolt(k) {
-  const slot = 'bolt';
-  const y = 2;
-  k.turn([[286, 0], [286, 10.4], [287, 11.4], [352, 11.4], [352, 0]], { y, slot });
-  k.turn([[261, 0], [261, 9], [287, 9], [287, 0]], { y, slot });
-  k.knurl(263, 285, 8.8, 9, { y, slot: 'dark', size: 2.6 });
-  k.turn([[250.4, 0], [250.4, 9.4], [251.6, 10.8], [261, 10.8], [262, 9.8], [262, 0]], { y, slot });
-  // arm with a knee, ball at the end
-  const rod = (list, r) => {
-    const path = new THREE.CatmullRomCurve3(list.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-    k.add(new THREE.TubeGeometry(path, 28, r, 14));
+  // one plain cylinder fills the opening; ahead of a thin joint sits the collar with the handle
+  const [y, seg] = [2, 64];
+  k.turn([[264, 0], [264, 12.2], [264.5, 12.7], [351.5, 12.7], [352, 12.2], [352, 0]], { y, seg });
+  k.turn([[236, 0], [236, 10.4], [236.8, 11.2], [246, 11.2], [246.6, 12.6], [263.2, 12.6], [263.7, 12.1], [263.7, 0]], { y, seg });
+  // flat-sided arm: straight out through the notch, then a knee, down and back to the ball
+  const [root, knee, ball] = [[255, 1.4, -5], [255.4, -7.4, -26], [276, -35.6, -49.6]].map((p) => new THREE.Vector3(...p));
+  const ring = (at, way, half, thick) => {
+    const out = new THREE.Vector3(1, 0, 0).cross(way).normalize(); // out of its broad face
+    const across = out.clone().cross(way);
+    const [a, b] = [half * 0.5, thick * 0.42];
+    return [[half, b], [a, thick], [-a, thick], [-half, b], [-half, -b], [-a, -thick], [a, -thick], [half, -b]].map(([u, v]) => at.clone().addScaledVector(across, u).addScaledVector(out, v).toArray());
   };
-  rod([[255.6, 3, -7], [255.8, 1, -14], [257, -3.6, -20.6], [261.6, -15.6, -30], [268.4, -33, -41.4]], 4.4);
-  const ball = new THREE.SphereGeometry(13.6, 40, 28);
-  ball.translate(270.6, -38.6, -45);
-  k.add(ball);
-  k.pin(255.6, 2, 5.6, -13.4, -8, slot);
+  const [first, second] = [knee.clone().sub(root).normalize(), ball.clone().sub(knee).normalize()];
+  const along = (from, way, d) => from.clone().addScaledVector(way, d);
+  k.skin([ring(root, first, 6.2, 5.8), ring(along(knee, first, -2.6), first, 6.2, 5.8), ring(along(knee, second, 2.6), second, 6, 5.5), ring(along(ball, second, -9), second, 4.9, 4.5)], { crease: 0.3 });
+  const knob = new THREE.SphereGeometry(15, 48, 32);
+  knob.translate(...ball.toArray());
+  k.add(knob, 'gloss');
 }
 
 export function trigger(k) {
