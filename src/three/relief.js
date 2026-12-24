@@ -646,8 +646,9 @@ function borderOf({ X, Y, kept }, solid) {
  *   round         radius of the outer edges
  *   left, right   steps: { on: region, to: half thickness | by: mm, wall, climb }
  *   lines         extra cuts where the surface curves: [(x, y) => value, ...levels]
+ *   middle        (x, y) => z where the two sides of an outline meet, if that is not 0
  */
-export function plate({ edge, holes = [], round = 2, left, right, lines = [], grid }) {
+export function plate({ edge, holes = [], round = 2, left, right, lines = [], middle = () => 0, grid }) {
   const solid = without(area(edge), holes.map(area));
   const [x0, x1, y0, y1] = solid.box;
   const box = [x0 - 0.5, x1 + 0.5, y0 - 0.5, y1 + 0.5];
@@ -669,11 +670,11 @@ export function plate({ edge, holes = [], round = 2, left, right, lines = [], gr
       },
     });
     parts.push(mesh.geometry);
-    // close the outline down to the middle of the plate
+    // close the outline down to the middle
     const { X, Y, H } = mesh;
     const wall = [];
     for (const [a, b] of borderOf(mesh, solid)) {
-      const [p, q, r, t] = [[X[a], Y[a], 0], [X[b], Y[b], 0], [X[b], Y[b], H[b] * s], [X[a], Y[a], H[a] * s]];
+      const [p, q, r, t] = [[X[a], Y[a], middle(X[a], Y[a])], [X[b], Y[b], middle(X[b], Y[b])], [X[b], Y[b], H[b] * s], [X[a], Y[a], H[a] * s]];
       if (s > 0) wall.push(...p, ...q, ...r, ...p, ...r, ...t);
       else wall.push(...p, ...r, ...q, ...p, ...t, ...r);
     }

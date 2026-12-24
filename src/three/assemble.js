@@ -136,6 +136,7 @@ const FIXED = {
   steel: std('#2a2d30', { metalness: 0.75, roughness: 0.4 }),
   bolt: std('#8d9297', { metalness: 0.9, roughness: 0.32 }),
   rubber: std('#17191a', { roughness: 0.9 }),
+  gloss: std('#0d0e10', { roughness: 0.24 }),
   dark: std('#050505', { roughness: 1 }),
   orange: std('#ff5a12', { roughness: 0.5 }),
   red: std('#ff2a1e', { emissive: '#ff1a10', emissiveIntensity: 1.6 }),

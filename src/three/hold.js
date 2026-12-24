@@ -33,13 +33,14 @@ const AIM = {
 /**
  * How each gun is held.
  *   palm    where the right palm goes, and the parts its fingers close on
+ *   tilt    how far the right hand points down, `point` how far the trigger finger lifts from the others
  *   elbow   which way the right elbow points
  *   rest    parts the left hand may lie under, from `back` (x) forward
  */
 const HOLD = {
-  m4: { palm: [174.4, -72.6, -19], around: ['grip', 'lower'], elbow: [0.25, -0.75, -0.75], rest: ['handguard', 'foregrip', 'handstop', 'bipod', 'cover'], back: -30 },
-  // (a low elbow keeps the sleeve clear of the bolt handle)
-  bullpup: { palm: [174.4, -92, -22.4], around: ['chassis'], elbow: [0.2, -1, -0.3], rest: ['handguard', 'chassis'], back: 20 },
+  m4: { palm: [174.4, -72.6, -19], around: ['grip', 'lower'], tilt: 8, point: 45, elbow: [0.25, -0.75, -0.75], rest: ['handguard', 'foregrip', 'handstop', 'bipod', 'cover'], back: -30 },
+  // (wrist and elbow low, so the sleeve passes under the bolt handle)
+  bullpup: { palm: [174.4, -86, -22.4], around: ['chassis'], tilt: -8, point: 22, elbow: [0.1, -1, -0.1], rest: ['handguard', 'chassis'], back: 20 },
 };
 
 /* ---------- the pose ---------- */
@@ -152,11 +153,11 @@ export function stand(figure, root, gun = 'm4') {
 
   // right hand on the pistol grip, trigger finger straight along the receiver
   {
-    const f = v(-1, 0, 0).applyQuaternion(about(Y, 12).multiply(about(Z, 8)));
+    const f = v(-1, 0, 0).applyQuaternion(about(Y, 12).multiply(about(Z, hold.tilt)));
     const hand = align(v(-1, 0, 0), v(0, -1, 0), f, v(0, 1, 0).cross(f));
     sk.reach('R', v(...hold.palm), hand, [0.2, -0.04, 0.035], hold.elbow, [0.1, 0.6]);
     const wrap = { from: [20, 20, 10] };
-    sk.close('R', { index: { spread: 45, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, hold.around));
+    sk.close('R', { index: { spread: hold.point, from: [-14, 0, 0], to: [-12, 3, 3], alone: true }, middle: wrap, ring: wrap, pinky: wrap }, new Surface(root, hold.around));
     sk.thumb('R', [[0.45, 0.75, 0.4], [0.8, 0.6, -0.15], [0.95, 0.25, -0.2]]);
   }
   support();
