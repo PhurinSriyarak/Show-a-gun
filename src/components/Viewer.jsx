@@ -5,7 +5,7 @@ import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { assemble, modelStore, MM } from '../three/assemble';
 import { holdBuild, stanceKey } from '../three/hold';
-import { Actor } from '../three/action';
+import { actorFor } from '../three/action';
 import { aimSun, fitDistance, makeEnvironment, softenShadow, tuneRenderer } from '../three/studio';
 import { gunOf } from '../data/catalog';
 
@@ -44,7 +44,7 @@ function useHeld(figure, build, models) {
   return figure ? held : null;
 }
 
-function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPick, onLabels, onReloading }) {
+function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPick, onLabels, onBusy }) {
   const { gl, scene, camera, size, invalidate } = useThree();
   const controls = useRef(null);
   const sun = useRef(null);
@@ -72,8 +72,8 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
   /** The figure and the gun, ready to move; null for a gun that has no moves, or while the stance is not there yet. */
   const wake = useCallback(() => {
     const { root: r, held: h, build: b, figure: f, exploded: open } = latest.current;
-    if (!actor.current && gunOf(b).action && h && !open && h.key === stanceKey(b)) {
-      actor.current = new Actor(f, h, r);
+    if (!actor.current && gunOf(b).moves && h && !open && h.key === stanceKey(b)) {
+      actor.current = actorFor(f, h, r);
       live.current.add(actor.current.group);
       still.current.visible = false;
     }
@@ -94,15 +94,15 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
       actor.current.dispose();
       actor.current = null;
       posed.visible = true;
-      onReloading(false);
+      onBusy(false);
     };
-  }, [root, held, exploded, wake, invalidate, onReloading]);
+  }, [root, held, exploded, wake, invalidate, onBusy]);
   useFrame(() => {
     const a = actor.current;
     if (!a?.active) return;
-    const was = a.reloading;
+    const was = a.busy;
     a.step(performance.now());
-    if (was && !a.reloading) onReloading(false);
+    if (a.busy !== was) onBusy(a.busy);
     if (a.active) invalidate();
   });
 
@@ -230,14 +230,12 @@ function Rig({ ref, build, figure, exploded, movable, onShift, onShiftEnd, onPic
       motion.current.side *= -1;
       goHome();
     },
-    fire(on) {
-      (on ? wake() : actor.current)?.fire(on);
-      invalidate();
-    },
-    reload() {
-      if (!wake()) return;
-      actor.current.reload();
-      onReloading(true);
+    /** Start one of the gun's moves. 'fire' is told whether the trigger is held. */
+    act(move, on = true) {
+      const a = on ? wake() : actor.current;
+      if (!a) return;
+      a[move](on);
+      onBusy(a.busy);
       invalidate();
     },
     pan(dx, dy) {

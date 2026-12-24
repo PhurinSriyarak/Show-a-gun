@@ -318,13 +318,13 @@ const pick = (id, color = 'black') => ({ id, color });
  * rail       where the top rail ends, mm behind x = 0
  * back       how much further back sights go than on the M4
  * thumbFrom  'right' when that is its better side
- * action     can fire and reload in the figure's hands (src/three/action.js)
+ * moves      what it does in the figure's hands (src/three/action.js); each gets a button, in this order
  * start      the build you begin with
  * How each one is held is in src/three/hold.js, how its codes look in src/lib/build.js.
  */
 export const GUNS = [
   {
-    id: 'm4', th: 'คาร์บินทรง M4', en: 'M4-style carbine', rail: 186, back: 0, action: true, categories: M4,
+    id: 'm4', th: 'คาร์บินทรง M4', en: 'M4-style carbine', rail: 186, back: 0, moves: ['fire', 'reload'], categories: M4,
     start: {
       gun: 'm4',
       upper: pick('flat'), lower: pick('forged'), handguard: pick('slot10'), barrel: pick('b10'),
@@ -335,7 +335,7 @@ export const GUNS = [
     },
   },
   {
-    id: 'bullpup', th: 'สไนเปอร์บูลพัพ', en: 'Bullpup sniper', rail: 216, back: 53, thumbFrom: 'right', categories: BULLPUP,
+    id: 'bullpup', th: 'สไนเปอร์บูลพัพ', en: 'Bullpup sniper', rail: 216, back: 53, thumbFrom: 'right', moves: ['fire', 'cycle', 'reload'], categories: BULLPUP,
     start: {
       gun: 'bullpup',
       receiver: pick('rail'), chassis: pick('shell', 'fde'), handguard: pick('short'), barrel: pick('b16'),

@@ -140,6 +140,7 @@ export function chassis(k) {
   }));
   // keep what shows of the inside dark
   for (const [x0, x1, top] of [[249.1, 249.5, 8.6], [345.2, 348, 9.3]]) k.box(x0, x1, NOTCH, top, -SKIN, 3.4, 'dark', 0.1);
+  k.box(249.2, 345.6, NOTCH, 9.2, -0.9, 0, 'dark', 0.1);
   k.box(249.4, 262, NOTCH - 0.8, NOTCH - 0.3, -SKIN - 0.6, -14, 'dark', 0.1);
 
   // hump over the back end of the rail, and the little plate behind it
@@ -207,6 +208,9 @@ export function chassis(k) {
   flush(k, 369, -49, -BODY, 2.8);
   flush(k, 369, -52, BODY, 2.8);
 
+  // mouth of the magazine well, seen while the magazine is out
+  k.box(246.2, 344.8, -57.9, -57, -11.4, 11.4, 'dark', 0.1);
+
   // magazine release: long lever on the right, button on the left
   k.side(lever(0.7), 3, { z: -(BODY - 1.7), slot: 'steel', bevel: 0.5 });
   for (let i = 0; i < 5; i++) k.box(402.4, 413.8, -41.8 + i * 3, -40.2 + i * 3, -BODY - 0.9, -BODY + 1, 'steel', 0.3);
@@ -222,13 +226,16 @@ export function chassis(k) {
 
 /* ---------- bolt, trigger, magazine, butt ---------- */
 
+/** Height of the line the bolt turns on, and the middle of the ball on its handle. */
+export const BOLT = { axis: 2, ball: [276, -35.6, -49.6] };
+
 export function bolt(k) {
   // one plain cylinder fills the opening; ahead of a thin joint sits the collar with the handle
-  const [y, seg] = [2, 64];
+  const [y, seg] = [BOLT.axis, 64];
   k.turn([[264, 0], [264, 12.2], [264.5, 12.7], [351.5, 12.7], [352, 12.2], [352, 0]], { y, seg });
   k.turn([[236, 0], [236, 10.4], [236.8, 11.2], [246, 11.2], [246.6, 12.6], [263.2, 12.6], [263.7, 12.1], [263.7, 0]], { y, seg });
   // flat-sided arm: straight out through the notch, then a knee, down and back to the ball
-  const [root, knee, ball] = [[255, 1.4, -5], [255.4, -7.4, -26], [276, -35.6, -49.6]].map((p) => new THREE.Vector3(...p));
+  const [root, knee, ball] = [[255, 1.4, -5], [255.4, -7.4, -26], BOLT.ball].map((p) => new THREE.Vector3(...p));
   const ring = (at, way, half, thick) => {
     const out = new THREE.Vector3(1, 0, 0).cross(way).normalize(); // out of its broad face
     const across = out.clone().cross(way);
@@ -252,7 +259,8 @@ export function magazine(k) {
   // drawn lying down: x along the gun, then its height
   k.moved(spin(-PI / 2), (q) => {
     const box = (x0, x1, half, y0, y1, r, slot) => q.side([[x0, -half, r], [x1, -half, r], [x1, half, r], [x0, half, r]], y1 - y0, { z: (y0 + y1) / 2, bevel: 0.6, slot });
-    box(245.6, 345.4, 11.8, -101, -48, 3.4);
+    box(245.6, 345.4, 11.8, -101, -26, 3.4); // (the top stays in the well until it is taken out)
+    box(249, 338, 9.4, -26.6, -21, 2.6, 'steel');
     box(248.4, 276, 12.5, -98.6, -50, 0.8);
     box(285.6, 341.6, 12.5, -98.6, -50, 0.8);
     box(244.2, 347, 13.2, -104, -100.6, 3.8);

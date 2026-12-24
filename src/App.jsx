@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Camera, Crosshair, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
+  ArrowDown, ArrowDownUp, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Bookmark, Camera, Crosshair, Dices, Eye, Languages, Layers, Maximize, Moon, MoveHorizontal,
   PersonStanding, Redo2, RefreshCw, Repeat, RotateCcw, Search, Share2, Sun, Undo2,
 } from 'lucide-react';
 import Viewer from './components/Viewer';
@@ -17,6 +17,12 @@ import { assemble, MM } from './three/assemble';
 import { FIGURE, loadFigure } from './three/figure';
 import { Box3 } from 'three';
 
+/** Buttons and keys for what a gun can do in the figure's hands. */
+const MOVES = {
+  fire: { icon: Crosshair, key: 'f' },
+  cycle: { icon: ArrowLeftRight, key: 'b' },
+  reload: { icon: ArrowDownUp, key: 'r' },
+};
 const firstBuild = () => decode(location.hash) || decode(storage.get('current', '')) || GUNS[0].start;
 /** Letter of a key press, also when the keyboard is set to Thai. */
 const keyOf = (e) => (/^Key[A-Z]$/.test(e.code) && !/^[a-z]$/i.test(e.key) ? e.code.slice(3) : e.key).toLowerCase();
@@ -39,7 +45,7 @@ export default function App() {
   const [comparing, setComparing] = useState(false);
   const [figure, setFigure] = useState(null);
   const [holding, setHolding] = useState(false);
-  const [reloading, setReloading] = useState(false);
+  const [busy, setBusy] = useState(false); // in the middle of a move
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState({ width: 1000, height: 600 });
   const [credits, setCredits] = useState(() => location.hash === '#credits');
@@ -129,9 +135,8 @@ export default function App() {
   };
 
   // things to do with the gun in hand
-  const inHand = holding && !!figure && !exploded && !!gun.action;
-  const fire = useCallback((on) => viewer.current?.fire(on), []);
-  const reload = useCallback(() => viewer.current?.reload(), []);
+  const inHand = holding && !!figure && !exploded && !!gun.moves;
+  const act = useCallback((move, on) => viewer.current?.act(move, on), []);
 
   const movable = gun.categories.filter((c) => c.at && build[c.id].id !== 'none').map((c) => c.id);
   const activeMove = positioning ? (movable.includes(moveCat) ? moveCat : movable[0]) : undefined;
@@ -144,6 +149,7 @@ export default function App() {
     const onKey = (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const k = keyOf(e);
+      const move = inHand && gun.moves.find((id) => MOVES[id].key === k);
       if (credits) {
         if (k === 'escape') closeCredits();
         return;
@@ -162,10 +168,8 @@ export default function App() {
         e.preventDefault();
         redo();
       } else if (mod) return;
-      else if (inHand && (k === 'f' || k === 'r')) {
-        if (e.repeat) return;
-        if (k === 'f') fire(true);
-        else reload();
+      else if (move) {
+        if (!e.repeat) act(move);
       } else if (k === 'r') viewer.current?.reset();
       else if (k === 'escape') {
         if (exploded) {
@@ -178,7 +182,7 @@ export default function App() {
         viewer.current?.pan(...{ arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]);
       }
     };
-    const letGo = (e) => (e.type === 'blur' || keyOf(e) === 'f') && fire(false);
+    const letGo = (e) => (e.type === 'blur' || keyOf(e) === MOVES.fire.key) && act('fire', false);
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', letGo);
     window.addEventListener('blur', letGo);
@@ -187,7 +191,7 @@ export default function App() {
       window.removeEventListener('keyup', letGo);
       window.removeEventListener('blur', letGo);
     };
-  }, [credits, closeCredits, dialog, exploded, positioning, undo, redo, inHand, fire, reload]);
+  }, [credits, closeCredits, dialog, exploded, positioning, undo, redo, inHand, gun, act]);
 
   const actions = [
     [Dices, 'random', () => { closeAll(); set(randomBuild(build.gun)); }],
@@ -202,12 +206,12 @@ export default function App() {
     onPointerDown: (e) => {
       if (e.button) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      fire(true);
+      act('fire');
     },
-    onLostPointerCapture: () => fire(false),
-    onKeyDown: (e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && fire(true),
-    onKeyUp: (e) => (e.key === ' ' || e.key === 'Enter') && fire(false),
-    onBlur: () => fire(false),
+    onLostPointerCapture: () => act('fire', false),
+    onKeyDown: (e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && act('fire'),
+    onKeyUp: (e) => (e.key === ' ' || e.key === 'Enter') && act('fire', false),
+    onBlur: () => act('fire', false),
     onContextMenu: (e) => e.preventDefault(), // a long press on a phone
   };
   const common = { t, lang, build, say, onClose: () => setDialog(null) };
@@ -265,7 +269,7 @@ export default function App() {
             onShiftEnd={seal}
             onPick={openCat}
             onLabels={setLabels}
-            onReloading={setReloading}
+            onBusy={setBusy}
             fallback={t('noGl')}
           />
           {exploded ? (
@@ -295,8 +299,11 @@ export default function App() {
               </div>
               {inHand && !positioning && (
                 <div className="act">
-                  <button type="button" className="primary" disabled={reloading} {...trigger}><Crosshair size={18} />{t('fire')}<kbd>F</kbd></button>
-                  <button type="button" disabled={reloading} onClick={reload}><ArrowDownUp size={18} />{t('reload')}<kbd>R</kbd></button>
+                  {gun.moves.map((id) => {
+                    const { icon: Icon, key } = MOVES[id];
+                    const press = id === 'fire' ? { className: 'primary', ...trigger } : { onClick: () => act(id) };
+                    return <button key={id} type="button" aria-disabled={busy} {...press}><Icon size={18} />{t(id)}<kbd>{key.toUpperCase()}</kbd></button>;
+                  })}
                 </div>
               )}
               <a className="credit-link" href="#credits">{t('credits')}</a>

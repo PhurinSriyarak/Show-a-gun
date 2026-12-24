@@ -11,6 +11,7 @@ const TEXT = {
   holdLoading: ['กำลังโหลดตัวละคร…', 'Loading the figure…'],
   holdFailed: ['โหลดตัวละครไม่ได้ ลองกดใหม่อีกครั้ง', 'Could not load the figure. Try again.'],
   fire: ['ยิง', 'Fire'],
+  cycle: ['ขึ้นลำ', 'Cycle bolt'],
   reload: ['เปลี่ยนแม็ก', 'Reload'],
   saves: ['ชุดของฉัน', 'My builds'],
   restart: ['เริ่มใหม่', 'Start over'],

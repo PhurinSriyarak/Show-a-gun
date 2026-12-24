@@ -103,7 +103,8 @@ main.open { grid-template-columns: 104px 320px minmax(0, 1fr); }
 .act button:hover:not(:disabled) { background: var(--ground); }
 .act .primary, .act .primary:hover:not(:disabled) { background: var(--accent); }
 .act .primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
-.act button:disabled { opacity: 1; color: color-mix(in srgb, var(--soft) 70%, transparent); background: var(--surface); }
+/* (not `disabled`, which would take the keyboard focus away) */
+.act button[aria-disabled='true'], .act button[aria-disabled='true']:hover:not(:disabled) { color: color-mix(in srgb, var(--soft) 70%, transparent); background: var(--surface); cursor: default; }
 .act kbd { min-width: 22px; padding: 0 5px; border: 1px solid currentColor; border-radius: 5px; font: inherit; font-size: 13px; line-height: 20px; text-align: center; opacity: 0.7; }
 .hint { position: absolute; top: 20px; right: 16px; font-size: 14px; font-weight: 400; color: var(--ink); pointer-events: none; }
 
@@ -205,6 +206,8 @@ a { color: var(--accent); text-underline-offset: 3px; }
   .rail button { flex: none; width: 88px; }
   .rail .thumb { width: 60px; }
   .pad, .hint, .act kbd { display: none; }
+  .act { gap: 6px; }
+  .act button { padding: 0 12px; }
   .credit-link { top: 14px; right: 8px; bottom: auto; left: auto; transform: none; }
   .position { left: 12px; width: auto; }
   .parts-list { top: 48%; left: 12px; width: auto; }
